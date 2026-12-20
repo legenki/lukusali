@@ -20,6 +20,24 @@
   <img src="docs/screenshots/catalogs.jpg" width="200" alt="OPDS catalogs">
 </p>
 
+### iPad
+
+<p align="center">
+  <img src="docs/screenshots/ipad/library.jpg" width="420" alt="iPad library with sidebar">
+  <img src="docs/screenshots/ipad/reading.jpg" width="420" alt="iPad reading view">
+</p>
+<p align="center">
+  <img src="docs/screenshots/ipad/appearance.jpg" width="420" alt="iPad appearance settings, Night theme">
+  <img src="docs/screenshots/ipad/catalogs.jpg" width="420" alt="iPad Project Gutenberg catalog">
+</p>
+
+### Mac
+
+<p align="center">
+  <img src="docs/screenshots/mac/library.jpg" width="560" alt="Mac library">
+  <img src="docs/screenshots/mac/reading.jpg" width="279" alt="Mac reading window">
+</p>
+
 ## Features
 
 **Formats**
@@ -38,7 +56,7 @@
 **Reading**
 - Page-turn or scroll modes with smooth animations
 - Themes: Day, Paper, Sepia, Dusk, Night, Black and a custom theme, plus a dimming control
-- Font, size, line spacing, margins and hyphenation
+- Font, size, line spacing, margins and hyphenation; comfortable line length on wide iPad and Mac windows
 - Full-text search with results in context
 - Contents, bookmarks, highlights in several colors, underlines and notes
 - Dictionary lookup and Wikipedia for selected text
