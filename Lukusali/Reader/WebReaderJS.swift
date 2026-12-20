@@ -85,7 +85,23 @@ const lk = window.lk = {
   },
   goAnchor(id){
     const el=document.getElementById(id)||document.getElementsByName(id)[0];
-    if(el){ this.revealRect(el.getBoundingClientRect()); return true; } return false;
+    if(el){ this.revealRect(this.contentRect(el)); return true; } return false;
+  },
+  // The rect of the first visible content at or after el. A heading's box can start at the
+  // foot of one page while its picture and text move to the next, and an anchor may be empty.
+  contentRect(el){
+    const w=document.createTreeWalker(document.body, NodeFilter.SHOW_ELEMENT|NodeFilter.SHOW_TEXT);
+    w.currentNode=el; let n=el;
+    for(let i=0; n && i<400; i++, n=w.nextNode()){
+      if(n.nodeType===3){
+        if(!/\S/.test(n.nodeValue)) continue;
+        const r=document.createRange(); r.selectNodeContents(n);
+        const rc=[...r.getClientRects()].find(x=>x.width>0 && x.height>0); if(rc) return rc;
+      } else if(/^(IMG|SVG|VIDEO|HR|IMAGE)$/i.test(n.nodeName)){
+        const rc=n.getBoundingClientRect(); if(rc.width>0 && rc.height>0) return rc;
+      }
+    }
+    return el.getBoundingClientRect();
   },
   revealOffset(off){ const r=this.rangeFor(off, off+1); if(r){ this.revealRect(r.getBoundingClientRect()); } else this.report(); },
   apply(css, mode, f, anchor, offset){
