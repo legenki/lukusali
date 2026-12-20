@@ -1,0 +1,333 @@
+import Foundation
+import SwiftData
+import SwiftUI
+
+@Observable
+final class LibraryStore {
+    static let shared = LibraryStore()
+
+    @ObservationIgnored private(set) var container: ModelContainer!
+    var isScanning = false
+    var scanProgress: String = ""
+    var lastError: String?
+    /// Requests from menu commands.
+    var showImporter = false
+    var showFolderPicker = false
+
+    @ObservationIgnored private var folderURLs: [UUID: URL] = [:]
+
+    var context: ModelContext { container.mainContext }
+
+    func attach(container: ModelContainer) {
+        self.container = container
+        seedCatalogsIfNeeded()
+    }
+
+    // MARK: Paths
+
+    static var documents: URL { URL.documentsDirectory }
+
+    /// Root for books that live inside the app.
+    static var libraryRoot: URL {
+        #if os(iOS)
+        return documents
+        #else
+        return documents.appending(path: "Books")
+        #endif
+    }
+
+    static var importDirectory: URL {
+        #if os(iOS)
+        return documents.appending(path: "Books")
+        #else
+        return libraryRoot
+        #endif
+    }
+
+    static var recordingsDirectory: URL { documents.appending(path: "Recordings") }
+    static var cacheRoot: URL { URL.cachesDirectory.appending(path: "Books") }
+
+    static func cacheDirectory(for book: Book) -> URL { cacheRoot.appending(path: book.uid.uuidString) }
+
+    nonisolated private static let skippedFolders: Set<String> = ["Recordings", "Inbox", ".Trash"]
+
+    // MARK: Lookup
+
+    func book(uid: UUID) -> Book? {
+        let d = FetchDescriptor<Book>(predicate: #Predicate { $0.uid == uid })
+        return try? context.fetch(d).first
+    }
+
+    func url(for book: Book) -> URL? {
+        if let fid = book.folderID {
+            guard let folder = folderURL(id: fid) else { return nil }
+            return folder.appending(path: book.relativePath)
+        }
+        return Self.libraryRoot.appending(path: book.relativePath)
+    }
+
+    func folderURL(id: UUID) -> URL? {
+        if let u = folderURLs[id] { return u }
+        let d = FetchDescriptor<WatchedFolder>(predicate: #Predicate { $0.uid == id })
+        guard let folder = try? context.fetch(d).first else { return nil }
+        return folderURL(folder)
+    }
+
+    func folderURL(_ folder: WatchedFolder) -> URL? {
+        if let u = folderURLs[folder.uid] { return u }
+        var stale = false
+        #if os(macOS)
+        let options: URL.BookmarkResolutionOptions = [.withSecurityScope]
+        #else
+        let options: URL.BookmarkResolutionOptions = []
+        #endif
+        guard let url = try? URL(resolvingBookmarkData: folder.bookmarkData, options: options, relativeTo: nil, bookmarkDataIsStale: &stale) else {
+            return nil
+        }
+        _ = url.startAccessingSecurityScopedResource()
+        if stale, let fresh = try? Self.makeBookmark(url) { folder.bookmarkData = fresh }
+        folderURLs[folder.uid] = url
+        return url
+    }
+
+    static func makeBookmark(_ url: URL) throws -> Data {
+        #if os(macOS)
+        return try url.bookmarkData(options: [.withSecurityScope], includingResourceValuesForKeys: nil, relativeTo: nil)
+        #else
+        return try url.bookmarkData(options: [], includingResourceValuesForKeys: nil, relativeTo: nil)
+        #endif
+    }
+
+    // MARK: Import
+
+    @discardableResult
+    func importFiles(_ urls: [URL]) async -> [Book] {
+        var result: [Book] = []
+        let fm = FileManager.default
+        try? fm.createDirectory(at: Self.importDirectory, withIntermediateDirectories: true)
+        for src in urls {
+            let scoped = src.startAccessingSecurityScopedResource()
+            defer { if scoped { src.stopAccessingSecurityScopedResource() } }
+            guard BookFormat.isSupported(src) else {
+                lastError = String(localized: "Unsupported file: \(src.lastPathComponent)")
+                continue
+            }
+            // Already inside the library?
+            if src.standardizedFileURL.path.hasPrefix(Self.libraryRoot.standardizedFileURL.path) {
+                let rel = relativePath(of: src, in: Self.libraryRoot)
+                if let existing = existingBook(folderID: nil, relativePath: rel) { result.append(existing); continue }
+                if let b = await addBook(at: src, folderID: nil, relativePath: rel) { result.append(b) }
+                continue
+            }
+            let dst = uniqueDestination(for: src.lastPathComponent, in: Self.importDirectory)
+            do {
+                try fm.copyItem(at: src, to: dst)
+            } catch {
+                lastError = error.localizedDescription
+                continue
+            }
+            let rel = relativePath(of: dst, in: Self.libraryRoot)
+            if let b = await addBook(at: dst, folderID: nil, relativePath: rel) { result.append(b) }
+        }
+        try? context.save()
+        return result
+    }
+
+    /// Handles files opened from Finder / Files / share sheet.
+    func importAndOpen(_ url: URL) async {
+        guard url.isFileURL else { return }
+        let books = await importFiles([url])
+        // Files app moves "Open in" copies into Documents/Inbox; clean it up.
+        if url.path.contains("/Inbox/") { try? FileManager.default.removeItem(at: url) }
+        if let b = books.first { ReaderRouter.shared.open(b) }
+    }
+
+    private func uniqueDestination(for name: String, in dir: URL) -> URL {
+        var dst = dir.appending(path: name)
+        let base = (name as NSString).deletingPathExtension
+        let ext = (name as NSString).pathExtension
+        var n = 2
+        while FileManager.default.fileExists(atPath: dst.path) {
+            dst = dir.appending(path: ext.isEmpty ? "\(base) \(n)" : "\(base) \(n).\(ext)")
+            n += 1
+        }
+        return dst
+    }
+
+    private func relativePath(of url: URL, in root: URL) -> String {
+        let p = url.standardizedFileURL.path
+        let r = root.standardizedFileURL.path
+        guard p.hasPrefix(r) else { return url.lastPathComponent }
+        return String(p.dropFirst(r.count)).trimmingCharacters(in: CharacterSet(charactersIn: "/"))
+    }
+
+    private func existingBook(folderID: UUID?, relativePath: String) -> Book? {
+        let d = FetchDescriptor<Book>(predicate: #Predicate { $0.relativePath == relativePath })
+        return (try? context.fetch(d))?.first { $0.folderID == folderID }
+    }
+
+    private func addBook(at url: URL, folderID: UUID?, relativePath: String) async -> Book? {
+        let size = Int64((try? url.resourceValues(forKeys: [.fileSizeKey]).fileSize) ?? 0)
+        let tempID = UUID()
+        let cache = Self.cacheRoot.appending(path: tempID.uuidString)
+        let (format, meta) = await Task.detached(priority: .utility) {
+            MetadataExtractor.extract(url: url, cacheDir: cache)
+        }.value
+        let book = Book(title: meta.title ?? url.deletingPathExtension().lastPathComponent,
+                        author: meta.author ?? "", format: format,
+                        relativePath: relativePath, folderID: folderID, fileSize: size)
+        book.uid = tempID
+        book.language = meta.language
+        book.series = meta.series
+        book.summary = meta.summary
+        book.coverData = meta.cover
+        context.insert(book)
+        return book
+    }
+
+    // MARK: Folders
+
+    func addFolder(_ url: URL) async {
+        let scoped = url.startAccessingSecurityScopedResource()
+        do {
+            let data = try Self.makeBookmark(url)
+            let folder = WatchedFolder(name: url.lastPathComponent, bookmarkData: data)
+            context.insert(folder)
+            folderURLs[folder.uid] = url
+            try? context.save()
+            await scan(folder: folder)
+        } catch {
+            if scoped { url.stopAccessingSecurityScopedResource() }
+            lastError = error.localizedDescription
+        }
+    }
+
+    func removeFolder(_ folder: WatchedFolder) {
+        let id = folder.uid
+        let d = FetchDescriptor<Book>(predicate: #Predicate { $0.folderID == id })
+        for b in (try? context.fetch(d)) ?? [] { delete(b, removeFile: false) }
+        if let u = folderURLs.removeValue(forKey: id) { u.stopAccessingSecurityScopedResource() }
+        context.delete(folder)
+        try? context.save()
+    }
+
+    // MARK: Scanning
+
+    func scanAll() async {
+        guard !isScanning else { return }
+        isScanning = true
+        defer { isScanning = false; scanProgress = "" }
+        await scan(root: Self.libraryRoot, folderID: nil)
+        let folders = (try? context.fetch(FetchDescriptor<WatchedFolder>())) ?? []
+        for f in folders { await scan(folder: f) }
+        try? context.save()
+    }
+
+    func scan(folder: WatchedFolder) async {
+        guard let url = folderURL(folder) else { return }
+        await scan(root: url, folderID: folder.uid)
+        folder.lastScan = .now
+    }
+
+    private func scan(root: URL, folderID: UUID?) async {
+        try? FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
+        let found = await Task.detached(priority: .utility) { () -> [String] in
+            Self.listBooks(in: root)
+        }.value
+        let all = (try? context.fetch(FetchDescriptor<Book>())) ?? []
+        let mine = all.filter { $0.folderID == folderID }
+        // Books imported before author/title were read from file names.
+        for b in mine where b.author.isEmpty && b.title == FileNameMetadata.plainTitle(b.fileName) {
+            let parsed = FileNameMetadata.parse(b.fileName)
+            if let a = parsed.author { b.author = a; b.title = parsed.title }
+        }
+        let known = Set(mine.map(\.relativePath))
+        let foundSet = Set(found)
+        // Remove books whose files have disappeared.
+        for b in mine where !foundSet.contains(b.relativePath) {
+            delete(b, removeFile: false)
+        }
+        var added = 0
+        for rel in found where !known.contains(rel) {
+            scanProgress = rel
+            _ = await addBook(at: root.appending(path: rel), folderID: folderID, relativePath: rel)
+            added += 1
+            if added % 20 == 0 { try? context.save() }
+        }
+    }
+
+    nonisolated private static func listBooks(in root: URL) -> [String] {
+        let fm = FileManager.default
+        guard let e = fm.enumerator(at: root, includingPropertiesForKeys: [.isRegularFileKey, .isDirectoryKey],
+                                    options: [.skipsHiddenFiles, .skipsPackageDescendants]) else { return [] }
+        var out: [String] = []
+        let rootPath = root.standardizedFileURL.path
+        while let item = e.nextObject() as? URL {
+            if (try? item.resourceValues(forKeys: [.isDirectoryKey]).isDirectory) == true {
+                if skippedFolders.contains(item.lastPathComponent) { e.skipDescendants() }
+                continue
+            }
+            guard BookFormat.isSupported(item) else { continue }
+            let p = item.standardizedFileURL.path
+            guard p.hasPrefix(rootPath) else { continue }
+            out.append(String(p.dropFirst(rootPath.count)).trimmingCharacters(in: CharacterSet(charactersIn: "/")))
+            if out.count > 20_000 { break }
+        }
+        return out
+    }
+
+    // MARK: Editing
+
+    func delete(_ book: Book, removeFile: Bool) {
+        if removeFile, let u = url(for: book) { try? FileManager.default.removeItem(at: u) }
+        try? FileManager.default.removeItem(at: Self.cacheDirectory(for: book))
+        CoverCache.shared.invalidate(book.uid.uuidString)
+        context.delete(book)
+        try? context.save()
+    }
+
+    func saveProgress(_ book: Book, locator: Locator, progress: Double) {
+        book.locatorJSON = locator.json
+        book.progress = min(1, max(0, progress))
+        book.lastOpenedAt = .now
+        if progress > 0.995 { book.isFinished = true }
+    }
+
+    func clearCaches() {
+        try? FileManager.default.removeItem(at: Self.cacheRoot)
+    }
+
+    func allTags() -> [String] {
+        let books = (try? context.fetch(FetchDescriptor<Book>())) ?? []
+        return Array(Set(books.flatMap(\.tags))).sorted()
+    }
+
+    private func seedCatalogsIfNeeded() {
+        let key = "catalogs.seeded"
+        guard !UserDefaults.standard.bool(forKey: key) else { return }
+        for (i, c) in OPDSCatalog.defaults.enumerated() {
+            context.insert(OPDSCatalog(title: c.0, urlString: c.1, order: i))
+        }
+        try? context.save()
+        UserDefaults.standard.set(true, forKey: key)
+    }
+}
+
+// MARK: - Router
+
+nonisolated struct ReaderRequest: Codable, Hashable, Identifiable, Sendable {
+    var id = UUID()
+    var bookID: UUID
+    var locator: Locator?
+}
+
+@Observable
+final class ReaderRouter {
+    static let shared = ReaderRouter()
+    var presented: ReaderRequest?
+
+    func open(_ book: Book, at locator: Locator? = nil) {
+        book.lastOpenedAt = .now
+        presented = ReaderRequest(bookID: book.uid, locator: locator)
+    }
+}

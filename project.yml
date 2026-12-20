@@ -1,0 +1,153 @@
+name: Lukusali
+options:
+  bundleIdPrefix: app.lukusali
+  deploymentTarget:
+    iOS: "26.0"
+    macOS: "26.0"
+  createIntermediateGroups: true
+  developmentLanguage: en
+settings:
+  base:
+    SWIFT_VERSION: "6.0"
+    SWIFT_DEFAULT_ACTOR_ISOLATION: MainActor
+    SWIFT_APPROACHABLE_CONCURRENCY: YES
+    SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY: YES
+    MARKETING_VERSION: "1.0"
+    CURRENT_PROJECT_VERSION: "1"
+    CODE_SIGN_STYLE: Automatic
+    ENABLE_USER_SCRIPT_SANDBOXING: YES
+    LOCALIZATION_PREFERS_STRING_CATALOGS: YES
+    ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS: YES
+
+targetTemplates:
+  App:
+    type: application
+    sources:
+      - path: Lukusali
+    settings:
+      base:
+        PRODUCT_NAME: Lukusali
+        PRODUCT_BUNDLE_IDENTIFIER: app.lukusali.reader
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
+        GENERATE_INFOPLIST_FILE: NO
+        SWIFT_INCLUDE_PATHS: $(SRCROOT)/Support/CLibArchive $(SRCROOT)/Support/CDjVu
+        OTHER_LDFLAGS: [-lc++]
+
+targets:
+  DjVuLibre:
+    type: library.static
+    platform: [iOS, macOS]
+    sources:
+      - path: Vendor/djvulibre/libdjvu
+        includes: ["*.cpp"]
+    settings:
+      base:
+        PRODUCT_NAME: DjVuLibre
+        CLANG_CXX_LANGUAGE_STANDARD: gnu++14
+        CLANG_CXX_LIBRARY: libc++
+        GCC_WARN_INHIBIT_ALL_WARNINGS: YES
+        GCC_PREPROCESSOR_DEFINITIONS: [HAVE_CONFIG_H=1, "$(inherited)"]
+        HEADER_SEARCH_PATHS: [$(SRCROOT)/Support/DjVu, $(SRCROOT)/Vendor/djvulibre/libdjvu]
+        SWIFT_DEFAULT_ACTOR_ISOLATION: nonisolated
+        SKIP_INSTALL: YES
+  Lukusali-iOS:
+    templates: [App]
+    platform: iOS
+    dependencies:
+      - target: DjVuLibre_iOS
+    settings:
+      base:
+        TARGETED_DEVICE_FAMILY: "1,2"
+        SUPPORTS_MACCATALYST: NO
+    info:
+      path: Support/Info-iOS.plist
+      properties:
+        CFBundleDisplayName: Lukusali
+        LSApplicationCategoryType: public.app-category.books
+        UILaunchScreen: {}
+        UIApplicationSceneManifest:
+          UIApplicationSupportsMultipleScenes: true
+        UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait, UIInterfaceOrientationPortraitUpsideDown, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
+        UISupportedInterfaceOrientations~ipad: [UIInterfaceOrientationPortrait, UIInterfaceOrientationPortraitUpsideDown, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
+        UIFileSharingEnabled: true
+        LSSupportsOpeningDocumentsInPlace: true
+        UIBackgroundModes: [audio]
+        NSAppTransportSecurity:
+          NSAllowsArbitraryLoads: true
+        CFBundleDocumentTypes: &doctypes
+          - CFBundleTypeName: E-book
+            CFBundleTypeRole: Viewer
+            LSHandlerRank: Alternate
+            LSItemContentTypes:
+              - com.adobe.pdf
+              - org.idpf.epub-container
+              - org.fictionbook.fb2
+              - com.amazon.mobi
+              - com.amazon.azw3
+              - app.lukusali.cbz
+              - app.lukusali.cbr
+              - app.lukusali.djvu
+              - public.plain-text
+              - public.html
+              - public.rtf
+              - org.openxmlformats.wordprocessingml.document
+              - public.zip-archive
+        UTImportedTypeDeclarations: &imported
+          - UTTypeIdentifier: org.fictionbook.fb2
+            UTTypeDescription: FictionBook
+            UTTypeConformsTo: [public.xml, public.data]
+            UTTypeTagSpecification:
+              public.filename-extension: [fb2]
+          - UTTypeIdentifier: com.amazon.mobi
+            UTTypeDescription: Mobipocket e-book
+            UTTypeConformsTo: [public.data]
+            UTTypeTagSpecification:
+              public.filename-extension: [mobi, prc, azw]
+          - UTTypeIdentifier: com.amazon.azw3
+            UTTypeDescription: Kindle KF8 e-book
+            UTTypeConformsTo: [public.data]
+            UTTypeTagSpecification:
+              public.filename-extension: [azw3]
+          - UTTypeIdentifier: app.lukusali.cbz
+            UTTypeDescription: Comic book archive
+            UTTypeConformsTo: [public.zip-archive]
+            UTTypeTagSpecification:
+              public.filename-extension: [cbz]
+          - UTTypeIdentifier: app.lukusali.cbr
+            UTTypeDescription: Comic book archive (RAR, 7z, tar)
+            UTTypeConformsTo: [public.data, public.archive]
+            UTTypeTagSpecification:
+              public.filename-extension: [cbr, cb7, cbt]
+          - UTTypeIdentifier: app.lukusali.djvu
+            UTTypeDescription: DjVu document
+            UTTypeConformsTo: [public.data, public.content]
+            UTTypeTagSpecification:
+              public.filename-extension: [djvu, djv]
+              public.mime-type: [image/vnd.djvu, image/x-djvu]
+  Lukusali-macOS:
+    templates: [App]
+    platform: macOS
+    dependencies:
+      - target: DjVuLibre_macOS
+    settings:
+      base:
+        COMBINE_HIDPI_IMAGES: YES
+        ENABLE_HARDENED_RUNTIME: YES
+    entitlements:
+      path: Support/Lukusali-macOS.entitlements
+      properties:
+        com.apple.security.app-sandbox: true
+        com.apple.security.files.user-selected.read-write: true
+        com.apple.security.files.bookmarks.app-scope: true
+        com.apple.security.files.downloads.read-write: true
+        com.apple.security.network.client: true
+    info:
+      path: Support/Info-macOS.plist
+      properties:
+        CFBundleDisplayName: Lukusali
+        LSApplicationCategoryType: public.app-category.books
+        NSAppTransportSecurity:
+          NSAllowsArbitraryLoads: true
+        CFBundleDocumentTypes: *doctypes
+        UTImportedTypeDeclarations: *imported

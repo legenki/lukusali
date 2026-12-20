@@ -1,0 +1,5 @@
+module CDjVu [system] {
+    header "../../Vendor/djvulibre/libdjvu/ddjvuapi.h"
+    header "../../Vendor/djvulibre/libdjvu/miniexp.h"
+    export *
+}

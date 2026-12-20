@@ -1,0 +1,3 @@
+[submodule "Vendor/djvulibre"]
+	path = Vendor/djvulibre
+	url = https://git.code.sf.net/p/djvu/djvulibre-git
