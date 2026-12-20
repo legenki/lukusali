@@ -62,6 +62,7 @@
 		3C187995F720DC477FD5EE29 /* PairingFlow.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0653537FFFCEC14F9F4F4ED4 /* PairingFlow.swift */; };
 		3D40C38ABF5EBD7ACE8B0720 /* MMRDecoder.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 13708BD6341CB5906ACA41B7 /* MMRDecoder.cpp */; };
 		3DE99F18B11BE33DF060EEA1 /* ZipArchive.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8ED7BCAAEBFAE08F58D30E7D /* ZipArchive.swift */; };
+		3E6525167E0D2EE17D8B7CE5 /* Handshake.swift in Sources */ = {isa = PBXBuildFile; fileRef = BC11AEDC9775500A79FAE8EA /* Handshake.swift */; };
 		41204F53E606B2938DEA9E84 /* DjVuImage.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 9208B8CF1898FCB91462A318 /* DjVuImage.cpp */; };
 		42BD0E4BFCEDFB7C976EB576 /* IFFByteStream.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 47640CD114AEDEF6C53FE640 /* IFFByteStream.cpp */; };
 		44A372C74E52AA15BCE8F109 /* WebReaderJS.swift in Sources */ = {isa = PBXBuildFile; fileRef = 003B90D6A1A82FD1F73A9688 /* WebReaderJS.swift */; };
@@ -69,6 +70,7 @@
 		46795D754783DD6B01905F17 /* DjVuAnno.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 65241A2F71C03035FB0CAB41 /* DjVuAnno.cpp */; };
 		481ED78392556E67F7A7BBBB /* BookContent.swift in Sources */ = {isa = PBXBuildFile; fileRef = 863E3A6147EE943305741567 /* BookContent.swift */; };
 		48245789EE4808ACDEF5DE7E /* DjVuText.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 50AF2D3504DC7D276B505009 /* DjVuText.cpp */; };
+		492D44C6DAF5502B79AA8C68 /* HandshakeTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = E7DA944A25079FCD9F8F281B /* HandshakeTests.swift */; };
 		49691C3A9C28FF712328C30B /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = BECA4CD6B12F3CF940ADFB1A /* SettingsView.swift */; };
 		4B2301505A78932C7EC58F77 /* IFFByteStream.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 47640CD114AEDEF6C53FE640 /* IFFByteStream.cpp */; };
 		4B633E10AD6A0062A508C53A /* Crypto.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5FB90107D99396CB825832F8 /* Crypto.swift */; };
@@ -117,6 +119,7 @@
 		8B24F9D629CAA43119FF0B79 /* XMLTags.cpp in Sources */ = {isa = PBXBuildFile; fileRef = D8E5B6744604F863603DB7C3 /* XMLTags.cpp */; };
 		8C059681A3ECAD21530D3245 /* DjVuDumpHelper.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 1F9BCEC56AE200AE6959F252 /* DjVuDumpHelper.cpp */; };
 		8D02581143C65A204D87004F /* DjVuMessageLite.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 97A531EA380050DF6F4005D1 /* DjVuMessageLite.cpp */; };
+		9000A4BF62BF1CCBD57DA2B8 /* Handshake.swift in Sources */ = {isa = PBXBuildFile; fileRef = BC11AEDC9775500A79FAE8EA /* Handshake.swift */; };
 		90C20FDEC5834982CE07D5B1 /* WebReader.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9F4AAC2BFBF4AB967449A0FC /* WebReader.swift */; };
 		91F5A3852198168181FA8550 /* DjVuGlobalMemory.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 2012378741B00B0051FAA6E2 /* DjVuGlobalMemory.cpp */; };
 		9240922C7A93E337FE8D5EB1 /* GOS.cpp in Sources */ = {isa = PBXBuildFile; fileRef = EB252B4919926DDEC87C5094 /* GOS.cpp */; };
@@ -355,6 +358,7 @@
 		B53826655669CC698C255F97 /* DjVuDocument.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = DjVuDocument.cpp; sourceTree = "<group>"; };
 		B8B4FD76D385926BF18EE13F /* DjVuNavDir.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = DjVuNavDir.cpp; sourceTree = "<group>"; };
 		BA3AA805F8B748CEF8C58BFD /* GMapAreas.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = GMapAreas.cpp; sourceTree = "<group>"; };
+		BC11AEDC9775500A79FAE8EA /* Handshake.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Handshake.swift; sourceTree = "<group>"; };
 		BC658A97509C06B829F0E69E /* Arrays.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = Arrays.cpp; sourceTree = "<group>"; };
 		BE66BE9F725A9A0635948A73 /* DjVmDir.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = DjVmDir.cpp; sourceTree = "<group>"; };
 		BECA4CD6B12F3CF940ADFB1A /* SettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsView.swift; sourceTree = "<group>"; };
@@ -373,6 +377,7 @@
 		DF46289B3A3BCF7800D1AD34 /* RadarProtocolTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RadarProtocolTests.swift; sourceTree = "<group>"; };
 		DFEBA306AD657AFEC6B691F2 /* DjVuInfo.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = DjVuInfo.cpp; sourceTree = "<group>"; };
 		E6014DCEA989639F2D94B190 /* IW44EncodeCodec.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = IW44EncodeCodec.cpp; sourceTree = "<group>"; };
+		E7DA944A25079FCD9F8F281B /* HandshakeTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HandshakeTests.swift; sourceTree = "<group>"; };
 		E86DE0647545FA7F9BE87111 /* MOBI.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MOBI.swift; sourceTree = "<group>"; };
 		EB252B4919926DDEC87C5094 /* GOS.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = GOS.cpp; sourceTree = "<group>"; };
 		F105ED9D7E9405DCEC3E67B4 /* GRect.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = GRect.cpp; sourceTree = "<group>"; };
@@ -564,6 +569,7 @@
 			isa = PBXGroup;
 			children = (
 				5FB90107D99396CB825832F8 /* Crypto.swift */,
+				BC11AEDC9775500A79FAE8EA /* Handshake.swift */,
 				0653537FFFCEC14F9F4F4ED4 /* PairingFlow.swift */,
 				012EA297FF7FFC7602987EF0 /* RadarMessage.swift */,
 				15167B72316A514E65CD835C /* SecureSession.swift */,
@@ -632,6 +638,7 @@
 			isa = PBXGroup;
 			children = (
 				2A927F43FE133185BD3181B2 /* CryptoTests.swift */,
+				E7DA944A25079FCD9F8F281B /* HandshakeTests.swift */,
 				522229310C8BC571FC20CF37 /* PairingFlowTests.swift */,
 				DF46289B3A3BCF7800D1AD34 /* RadarProtocolTests.swift */,
 				9EF5225B88ACE7C1B5072664 /* TestSupport.swift */,
@@ -891,6 +898,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				5FF707971ABA6ED9037EDEA6 /* CryptoTests.swift in Sources */,
+				492D44C6DAF5502B79AA8C68 /* HandshakeTests.swift in Sources */,
 				55CCFC4FAB5E191F1E7E1CE3 /* PairingFlowTests.swift in Sources */,
 				B8382C76A0FAD5E75C6A868F /* RadarProtocolTests.swift in Sources */,
 				D00C9B2D43920A2B4A23E85F /* TestSupport.swift in Sources */,
@@ -1002,6 +1010,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				3317B0D8DB44A0AA94813CDA /* Crypto.swift in Sources */,
+				9000A4BF62BF1CCBD57DA2B8 /* Handshake.swift in Sources */,
 				3C187995F720DC477FD5EE29 /* PairingFlow.swift in Sources */,
 				113326C524EB4E7B8D762783 /* RadarMessage.swift in Sources */,
 				16984D1B743B9E5BCBC950AE /* SecureSession.swift in Sources */,
@@ -1014,6 +1023,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				4B633E10AD6A0062A508C53A /* Crypto.swift in Sources */,
+				3E6525167E0D2EE17D8B7CE5 /* Handshake.swift in Sources */,
 				C5F616A57042F5B9623D52BE /* PairingFlow.swift in Sources */,
 				5BBE89A6EEA2EAC6665B521B /* RadarMessage.swift in Sources */,
 				289BE580B5A4251B37F5CC5C /* SecureSession.swift in Sources */,
