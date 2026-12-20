@@ -1104,7 +1104,7 @@ Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>"
 - Produces:
   - `protocol RadarLibraryProvider: Sendable { books() async -> [RemoteBook]; cover(bookID:) async -> Data?; fileURL(bookID:) async -> URL?; contentHash(bookID:) async -> String? }`.
   - `RadarServer.serve(_ session: SecureSession, provider: any RadarLibraryProvider) async` (answers until the connection ends).
-  - `RadarClient.list(_:) async throws -> [RemoteBook]`, `RadarClient.cover(_:bookID:) async throws -> Data?`, `RadarClient.download(_:bookID:to:progress:) async throws -> String` (appends to the partial file from its current size; returns the SHA-256 the sender reported).
+  - `RadarClient.list(_:) async throws -> [RemoteBook]`, `RadarClient.cover(_:bookID:) async throws -> Data?`, `RadarClient.download(_:bookID:expectedSize:to:progress:) async throws -> String` (fix round: refuses more than `expectedSize` bytes; appends to the partial file from its current size; returns the SHA-256 the sender reported).
   - `FileHasher.sha256(of: URL) throws -> String` (lowercase hex).
 
 - [ ] **Step 1: Write the failing tests**
@@ -1403,7 +1403,7 @@ struct NWTransportTests {
                                                   link: LinkedDevice(id: "mac", name: "MacBook", key: key))
         #expect(try await RadarClient.list(session) == [book])
         let target = folder.appending(path: "b1.part")
-        let reported = try await RadarClient.download(session, bookID: "b1", to: target) { _ in }
+        let reported = try await RadarClient.download(session, bookID: "b1", expectedSize: 400_000, to: target) { _ in }
         #expect(try FileHasher.sha256(of: target) == reported)
         #expect(try Data(contentsOf: target) == Data(contentsOf: source))
         await session.close()
@@ -2100,7 +2100,7 @@ final class RadarDownloads {
             let session = try await PeerService.shared.openSession(to: item.peerID)
             let expected: String
             do {
-                expected = try await RadarClient.download(session, bookID: book.id, to: partial) { written in
+                expected = try await RadarClient.download(session, bookID: book.id, expectedSize: book.fileSize, to: partial) { written in
                     Task { @MainActor in
                         if case .downloading? = self.states[book.id] {
                             self.states[book.id] = .downloading(min(Double(written) / total, 1))
@@ -2151,7 +2151,7 @@ final class RadarDownloads {
         switch error {
         case RadarError.peer(.notFound, _):
             return .failed(String(localized: "This book is no longer on \(peerName)."))
-        case RadarError.hashMismatch:
+        case RadarError.hashMismatch, RadarError.protocolViolation, RadarError.peer(.badRequest, _):
             return .failed(String(localized: "The book arrived damaged. Try again."))
         default:
             return .paused
