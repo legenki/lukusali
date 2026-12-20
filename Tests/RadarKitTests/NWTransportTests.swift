@@ -38,13 +38,17 @@ struct NWTransportTests {
             guard let connection = await iterator.next() else { return }
             let transport = NWTransport(connection)
             try await transport.start()
-            guard case .hello(let client, let nonce) = try await transport.receiveMessage() else { return }
+            guard case .hello(let client, let nonce) = try await transport.receiveMessage() else {
+                await transport.close()
+                return
+            }
             let session = try await Handshake.accept(over: transport, me: macInfo, client: client, clientNonce: nonce) { _ in macKnows }
             await RadarServer.serve(session, provider: library)
         }
         async let served: Void = serveOnce()
 
         let transport = NWTransport(NWConnection(host: "127.0.0.1", port: port, using: .tcp))
+        defer { Task { await transport.close() } }
         try await transport.start()
         let session = try await Handshake.connect(over: transport, me: phoneInfo,
                                                   link: LinkedDevice(id: "mac", name: "MacBook", key: key))
@@ -55,5 +59,39 @@ struct NWTransportTests {
         #expect(try Data(contentsOf: target) == Data(contentsOf: source))
         await session.close()
         try await served
+    }
+
+    @Test(.timeLimit(.minutes(1))) func startTimesOutWhenNobodyListens() async throws {
+        // Find a free port: bind to port 0, read it back, close the socket.
+        let port = try Self.freeLoopbackPort()
+
+        let transport = NWTransport(NWConnection(host: "127.0.0.1", port: port, using: .tcp))
+        defer { Task { await transport.close() } }
+        do {
+            try await transport.start(timeout: .seconds(2))
+            Issue.record("start() should not succeed with nobody listening")
+        } catch {
+            // Either RadarError.closed (timeout) or an NWError from .failed.
+        }
+    }
+
+    private static func freeLoopbackPort() throws -> NWEndpoint.Port {
+        let fd = socket(AF_INET, SOCK_STREAM, 0)
+        guard fd >= 0 else { throw POSIXError(.EIO) }
+        defer { close(fd) }
+        var address = sockaddr_in()
+        address.sin_len = UInt8(MemoryLayout<sockaddr_in>.size)
+        address.sin_family = sa_family_t(AF_INET)
+        address.sin_addr.s_addr = inet_addr("127.0.0.1")
+        let bound = withUnsafePointer(to: &address) {
+            $0.withMemoryRebound(to: sockaddr.self, capacity: 1) { bind(fd, $0, socklen_t(MemoryLayout<sockaddr_in>.size)) }
+        }
+        guard bound == 0 else { throw POSIXError(.EADDRINUSE) }
+        var length = socklen_t(MemoryLayout<sockaddr_in>.size)
+        let named = withUnsafeMutablePointer(to: &address) {
+            $0.withMemoryRebound(to: sockaddr.self, capacity: 1) { getsockname(fd, $0, &length) }
+        }
+        guard named == 0, let port = NWEndpoint.Port(rawValue: UInt16(bigEndian: address.sin_port)) else { throw POSIXError(.EIO) }
+        return port
     }
 }
