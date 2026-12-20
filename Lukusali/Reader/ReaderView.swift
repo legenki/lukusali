@@ -96,10 +96,10 @@ struct ReaderView: View {
         .persistentSystemOverlays(chrome ? .automatic : .hidden)
         #endif
         .preferredColorScheme(s.isDark ? .dark : nil)
-        .sheet(item: $sheet) { which in sheetView(which) }
-        .sheet(item: $dictionaryTerm) { term in DictionarySheet(term: term.text, language: session.book.language) }
+        .sheet(item: $sheet) { which in sheetView(which).macSheetSize() }
+        .sheet(item: $dictionaryTerm) { term in DictionarySheet(term: term.text, language: session.book.language).macSheetSize() }
         .sheet(isPresented: footnoteBinding) {
-            FootnoteSheet(text: (engine as? WebReaderController)?.footnote ?? "")
+            FootnoteSheet(text: (engine as? WebReaderController)?.footnote ?? "").macSheetSize()
         }
         .translationPresentation(isPresented: $showTranslation, text: translateText)
         .onAppear(perform: begin)
@@ -384,5 +384,16 @@ private struct DelayedSpinner: View {
                 withAnimation(.easeIn(duration: 0.2)) { visible = true }
             }
             .allowsHitTesting(false)
+    }
+}
+
+extension View {
+    /// macOS sheets size to their content, which collapses lists and scroll views; give them room.
+    func macSheetSize() -> some View {
+        #if os(macOS)
+        frame(minWidth: 480, idealWidth: 560, minHeight: 520, idealHeight: 640)
+        #else
+        self
+        #endif
     }
 }

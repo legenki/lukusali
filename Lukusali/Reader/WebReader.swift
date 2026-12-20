@@ -22,9 +22,11 @@ enum WebCSS {
         let link = s.useCustomLinkColor ? s.linkColor : (s.isDark ? "#6AB7FF" : "#0A5CC2")
         let font = ReaderFont.find(s.fontID).css
         let h = Int(s.horizontalMargin), v = Int(s.verticalMargin)
+        // Keep lines near 70 characters: wide windows (iPad landscape, Mac) get wider margins.
+        let measure = Int(s.fontSize * 36)
         let hy = s.hyphenate ? "auto" : "manual"
         var css = """
-        :root { --lk-h: max(\(h)px, env(safe-area-inset-left), env(safe-area-inset-right));
+        :root { --lk-h: max(\(h)px, env(safe-area-inset-left), env(safe-area-inset-right), calc((100vw - \(measure)px) / 2));
           --lk-t: \(v + Int(deviceInsets.top))px; --lk-b: \(v + Int(deviceInsets.bottom))px; }
         html { background:\(bg) !important; -webkit-text-size-adjust:100%; touch-action:manipulation; }
         body { background:\(bg) !important; color:\(fg) !important; font-size:\(Int(s.fontSize))px !important;
