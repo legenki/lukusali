@@ -12,7 +12,7 @@ struct CatalogsView: View {
             Section {
                 ForEach(catalogs) { c in
                     NavigationLink {
-                        if let url = c.url { OPDSFeedView(url: url, title: c.title) }
+                        if let url = c.url { OPDSFeedView(url: url, title: c.title, isRoot: true) }
                     } label: {
                         VStack(alignment: .leading, spacing: 2) {
                             Label(c.title, systemImage: "books.vertical.circle")
@@ -154,6 +154,8 @@ final class OPDSFeedModel {
 struct OPDSFeedView: View {
     let url: URL
     let title: String
+    /// A catalog's root shows the name the user knows it by, not the feed's own title.
+    var isRoot = false
     @State private var model = OPDSFeedModel()
     @State private var query = ""
     @State private var signingIn = false
@@ -193,7 +195,7 @@ struct OPDSFeedView: View {
             if model.loadingMore { HStack { Spacer(); ProgressView(); Spacer() } }
         }
         .overlay { if model.loading && model.entries.isEmpty { ProgressView() } }
-        .navigationTitle(model.feed?.title.isEmpty == false ? model.feed!.title : title)
+        .navigationTitle(!isRoot && model.feed?.title.isEmpty == false ? model.feed!.title : title)
         .modifier(OPDSSearchModifier(enabled: model.feed?.searchLink != nil, query: $query) { q in
             guard let link = model.feed?.searchLink,
                   let u = try? await OPDSClient.searchURL(for: link, query: q) else { return }

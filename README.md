@@ -65,7 +65,7 @@
 - Dedicated readers for PDF and comics/scans
 
 **Catalogs**
-- Browse OPDS catalogs: Project Gutenberg and others come preset
+- Browse OPDS catalogs: Project Gutenberg and Wikisource come preset
 - Add your own catalogs, with logins stored in the Keychain
 - Download books straight into the library
 

@@ -304,12 +304,27 @@ final class LibraryStore {
 
     private func seedCatalogsIfNeeded() {
         let key = "catalogs.seeded"
-        guard !UserDefaults.standard.bool(forKey: key) else { return }
+        guard !UserDefaults.standard.bool(forKey: key) else { return replaceRetiredCatalogs() }
         for (i, c) in OPDSCatalog.defaults.enumerated() {
             context.insert(OPDSCatalog(title: c.0, urlString: c.1, order: i))
         }
         try? context.save()
         UserDefaults.standard.set(true, forKey: key)
+    }
+
+    /// Swaps presets that no longer work for their replacements, keeping the user's own catalogs.
+    private func replaceRetiredCatalogs() {
+        guard let catalogs = try? context.fetch(FetchDescriptor<OPDSCatalog>()) else { return }
+        var changed = false
+        for c in catalogs {
+            guard let (title, url) = OPDSCatalog.replacedDefaults[c.urlString],
+                  !catalogs.contains(where: { $0.urlString == url }) else { continue }
+            c.title = title
+            c.urlString = url
+            c.username = nil
+            changed = true
+        }
+        if changed { try? context.save() }
     }
 }
 
