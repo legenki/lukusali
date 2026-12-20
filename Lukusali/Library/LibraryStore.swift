@@ -312,11 +312,15 @@ final class LibraryStore {
         UserDefaults.standard.set(true, forKey: key)
     }
 
-    /// Swaps presets that no longer work for their replacements, keeping the user's own catalogs.
+    /// Swaps or removes presets that no longer work, keeping the user's own catalogs.
     private func replaceRetiredCatalogs() {
         guard let catalogs = try? context.fetch(FetchDescriptor<OPDSCatalog>()) else { return }
         var changed = false
-        for c in catalogs {
+        for c in catalogs where OPDSCatalog.removedDefaults.contains(c.urlString) {
+            context.delete(c)
+            changed = true
+        }
+        for c in catalogs where !OPDSCatalog.removedDefaults.contains(c.urlString) {
             guard let (title, url) = OPDSCatalog.replacedDefaults[c.urlString],
                   !catalogs.contains(where: { $0.urlString == url }) else { continue }
             c.title = title
