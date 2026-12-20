@@ -2,7 +2,14 @@
 # Archive Lukusali for iOS and macOS and upload both builds to App Store Connect.
 #
 # Usage:
-#   TEAM_ID=ABCDE12345 ASC_KEY_ID=XXXXXXXXXX ASC_ISSUER_ID=<uuid> scripts/appstore-upload.sh [iOS|macOS]
+#   scripts/appstore-upload.sh [iOS|macOS]
+#
+# Settings come from the environment or from ~/.appstoreconnect/lukusali.env
+# (override with ASC_ENV=<file>), a private file with lines like:
+#   TEAM_ID=ABCDE12345
+#   ASC_KEY_ID=XXXXXXXXXX
+#   ASC_ISSUER_ID=<uuid>
+# Values already set in the environment win over the file.
 #
 # TEAM_ID       Apple Developer team ID (developer.apple.com → Membership).
 # ASC_KEY_ID    App Store Connect API key ID (Users and Access → Integrations).
@@ -11,6 +18,14 @@
 # Raise CURRENT_PROJECT_VERSION in project.yml before each new upload.
 set -euo pipefail
 cd "$(dirname "$0")/.."
+ASC_ENV="${ASC_ENV:-$HOME/.appstoreconnect/lukusali.env}"
+if [ -f "$ASC_ENV" ]; then
+  while IFS='=' read -r K V; do
+    case "$K" in
+      TEAM_ID|ASC_KEY_ID|ASC_ISSUER_ID) if [ -z "${!K:-}" ]; then export "$K=$V"; fi ;;
+    esac
+  done < "$ASC_ENV"
+fi
 : "${TEAM_ID:?Set TEAM_ID to your Apple Developer team ID}"
 : "${ASC_KEY_ID:?Set ASC_KEY_ID to your App Store Connect API key ID}"
 : "${ASC_ISSUER_ID:?Set ASC_ISSUER_ID to your App Store Connect issuer ID}"
