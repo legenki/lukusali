@@ -74,12 +74,12 @@ struct CryptoTests {
         #expect(await received.error as? RadarError == .closed)
     }
 
-    @Test func proofDependsOnKeyAndJoinerID() {
+    @Test func proofDependsOnKeyAndDeviceID() {
         let key = SymmetricKey(size: .bits256)
-        let proof = Pairing.proof(key: key, joinerID: "phone")
-        #expect(proof == Pairing.proof(key: key, joinerID: "phone"))
-        #expect(proof != Pairing.proof(key: SymmetricKey(size: .bits256), joinerID: "phone"))
-        #expect(proof != Pairing.proof(key: key, joinerID: "other"))
+        let proof = Pairing.proof(key: key, deviceID: "phone")
+        #expect(proof == Pairing.proof(key: key, deviceID: "phone"))
+        #expect(proof != Pairing.proof(key: SymmetricKey(size: .bits256), deviceID: "phone"))
+        #expect(proof != Pairing.proof(key: key, deviceID: "other"))
     }
 
     @Test func sessionKeysDifferByDirectionAndNonce() {

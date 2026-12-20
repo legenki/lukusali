@@ -27,9 +27,9 @@ public enum Pairing {
                                               sharedInfo: Data("lukusali-link-v1".utf8), outputByteCount: 32)
     }
 
-    /// Proves to the host that the joiner typed the right code and holds the same key.
-    public static func proof(key: SymmetricKey, joinerID: String) -> Data {
-        Data(HMAC<SHA256>.authenticationCode(for: Data("lukusali-confirm-v1:\(joinerID)".utf8), using: key))
+    /// Proves to the peer that this device's person confirmed the code and that it holds the same key.
+    public static func proof(key: SymmetricKey, deviceID: String) -> Data {
+        Data(HMAC<SHA256>.authenticationCode(for: Data("lukusali-confirm-v1:\(deviceID)".utf8), using: key))
     }
 }
 

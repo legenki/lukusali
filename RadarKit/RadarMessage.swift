@@ -108,7 +108,6 @@ public enum RadarError: Error, Equatable, Sendable {
     case protocolViolation
     case notLinked
     case unknownPeer
-    case wrongCode
     case cancelled
     case hashMismatch
     case peer(RadarErrorCode, String)
