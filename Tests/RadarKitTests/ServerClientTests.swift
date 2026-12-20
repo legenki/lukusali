@@ -1,4 +1,5 @@
 import Foundation
+import Synchronization
 import Testing
 @testable import RadarKit
 
@@ -51,10 +52,11 @@ struct ServerClientTests {
         let source = try makeFile(size: 600_000)
         let client = await serving(StubLibrary(files: ["b1": source]))
         let target = folder.appending(path: "b1.part")
-        let progress = Counter()
-        let reported = try await RadarClient.download(client, bookID: "b1", to: target) { _ in
-            Task { await progress.increment() }
+        let seen = Mutex<[Int64]>([])
+        let reported = try await RadarClient.download(client, bookID: "b1", expectedSize: 600_000, to: target) { value in
+            seen.withLock { $0.append(value) }
         }
+        #expect(seen.withLock { $0 } == [262144, 524288, 600000])
         #expect(try Data(contentsOf: target) == Data(contentsOf: source))
         #expect(reported == (try FileHasher.sha256(of: source)))
         #expect(try FileHasher.sha256(of: target) == reported)
@@ -67,8 +69,48 @@ struct ServerClientTests {
         let target = folder.appending(path: "b1.part")
         try Data(contentsOf: source).prefix(100_000).write(to: target)
         let client = await serving(StubLibrary(files: ["b1": source]))
-        _ = try await RadarClient.download(client, bookID: "b1", to: target) { _ in }
+        let seen = Mutex<[Int64]>([])
+        _ = try await RadarClient.download(client, bookID: "b1", expectedSize: 300_000, to: target) { value in
+            seen.withLock { $0.append(value) }
+        }
+        #expect((seen.withLock { $0.first } ?? 0) > 100_000)
         #expect(try Data(contentsOf: target) == Data(contentsOf: source))
+        await client.close()
+    }
+
+    @Test(.timeLimit(.minutes(1))) func oversizedStreamIsRejected() async throws {
+        defer { cleanUp() }
+        let source = try makeFile(size: 300_000)
+        let client = await serving(StubLibrary(files: ["b1": source]))
+        await #expect(throws: RadarError.protocolViolation) {
+            try await RadarClient.download(client, bookID: "b1", expectedSize: 100_000,
+                                           to: folder.appending(path: "b1.part")) { _ in }
+        }
+        await client.close()
+    }
+
+    @Test(.timeLimit(.minutes(1))) func largerPartialStartsOver() async throws {
+        defer { cleanUp() }
+        let source = try makeFile(size: 300_000)
+        let target = folder.appending(path: "b1.part")
+        try Data(repeating: 7, count: 400_000).write(to: target)
+        let client = await serving(StubLibrary(files: ["b1": source]))
+        _ = try await RadarClient.download(client, bookID: "b1", expectedSize: 300_000, to: target) { _ in }
+        #expect(try Data(contentsOf: target) == Data(contentsOf: source))
+        await client.close()
+    }
+
+    @Test(.timeLimit(.minutes(1))) func offsetPastEndIsRefused() async throws {
+        defer { cleanUp() }
+        let source = try makeFile(size: 1_000)
+        let client = await serving(StubLibrary(files: ["b1": source]))
+        try await client.send(.fileRequest(bookID: "b1", offset: 1_010))
+        let reply = try await client.receiveMessage()
+        guard case .error(let code, _) = reply else {
+            Issue.record("expected error, got \(reply)")
+            return
+        }
+        #expect(code == .badRequest)
         await client.close()
     }
 
@@ -76,8 +118,10 @@ struct ServerClientTests {
         defer { cleanUp() }
         let client = await serving(StubLibrary())
         await #expect(throws: RadarError.peer(.notFound, "")) {
-            try await RadarClient.download(client, bookID: "gone", to: folder.appending(path: "gone.part")) { _ in }
+            try await RadarClient.download(client, bookID: "gone", expectedSize: 1,
+                                           to: folder.appending(path: "gone.part")) { _ in }
         }
+        #expect(try await RadarClient.list(client).isEmpty)
         await client.close()
     }
 

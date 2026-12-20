@@ -50,13 +50,18 @@ public enum RadarServer {
             return
         }
         defer { try? handle.close() }
+        let size = try handle.seekToEnd()
+        guard offset >= 0, UInt64(offset) <= size else {
+            try await session.send(.error(code: .badRequest, message: ""))
+            return
+        }
         let hash: String
         if let known = await provider.contentHash(bookID: id) {
             hash = known
         } else {
             hash = try FileHasher.sha256(of: url)
         }
-        try handle.seek(toOffset: UInt64(max(offset, 0)))
+        try handle.seek(toOffset: UInt64(offset))
         while let chunk = try handle.read(upToCount: RadarProtocol.chunkSize), !chunk.isEmpty {
             try await session.send(.chunk(chunk))
         }
@@ -77,17 +82,18 @@ public enum RadarClient {
     public static func cover(_ session: SecureSession, bookID: String) async throws -> Data? {
         try await session.send(.coverRequest(bookID: bookID))
         switch try await session.receiveMessage() {
-        case .cover(_, let data): return data
+        case .cover(let id, let data) where id == bookID: return data
         case .error(let code, let message): throw RadarError.peer(code, message)
         default: throw RadarError.protocolViolation
         }
     }
 
-    /// Appends the rest of a book to `partial`, starting at its current size.
-    /// Returns the SHA-256 the sender reported for the whole file; checking it is the caller's job.
+    /// Appends the rest of a book to `partial`, starting at its current size; a partial larger than
+    /// `expectedSize` is discarded first. Returns the SHA-256 the sender reported for the whole file;
+    /// checking it is the caller's job. After any thrown error the session is mid-stream: the caller must close it.
     /// Runs off the caller's actor: it writes the file.
     @concurrent
-    public static func download(_ session: SecureSession, bookID: String, to partial: URL,
+    public static func download(_ session: SecureSession, bookID: String, expectedSize: Int64, to partial: URL,
                                 progress: @Sendable (Int64) -> Void) async throws -> String {
         let fm = FileManager.default
         if !fm.fileExists(atPath: partial.path) {
@@ -96,14 +102,20 @@ public enum RadarClient {
         let handle = try FileHandle(forWritingTo: partial)
         defer { try? handle.close() }
         var written = Int64(try handle.seekToEnd())
+        if written > expectedSize {
+            try handle.truncate(atOffset: 0)
+            written = 0
+        }
         try await session.send(.fileRequest(bookID: bookID, offset: written))
         while true {
             switch try await session.receive() {
             case .chunk(let data):
+                guard written + Int64(data.count) <= expectedSize else { throw RadarError.protocolViolation }
                 try handle.write(contentsOf: data)
                 written += Int64(data.count)
                 progress(written)
-            case .message(.fileEnd(_, let sha256)):
+            case .message(.fileEnd(let id, let sha256)):
+                guard id == bookID, written == expectedSize else { throw RadarError.protocolViolation }
                 try handle.synchronize()
                 return sha256
             case .message(.error(let code, let message)):
