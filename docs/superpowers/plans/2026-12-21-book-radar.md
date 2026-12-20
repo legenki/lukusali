@@ -17,12 +17,14 @@ Spec: `docs/superpowers/specs/2026-12-20-book-radar-design.md`.
 - Bonjour service type: `_lukusali._tcp`. Protocol version: `1`. File chunk size: 256 KB (262144 bytes). Largest frame: 16 MiB.
 - Devices near each other only: no internet, no servers, no iCloud. The App Privacy answer stays "Data Not Collected".
 - Link keys live in the Keychain, never synchronized (`kSecAttrSynchronizable` false, `kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly`).
-- Three wrong codes cancel a linking attempt.
+- Linking is numeric comparison: both devices show the same six digits and the person taps Codes Match on each. A device stores a link only after its own person confirmed and the other device's proof arrived.
 - Tests must never launch the app: launching it touches the real library container `app.lukusali.reader`. Only `RadarKitTests` (not hosted) runs automatically; app-side code is checked by building both platforms and by the manual test in Task 11.
 - Commit messages end with `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`.
 - The repository is public: no keys, IDs or personal data in commits.
 
-**Change from the spec:** Network.framework's pre-shared-key support is TLS 1.2 PSK cipher suites with keys added to the listener up front, which does not fit one key per linked device. The plan keeps the spec's security properties (only linked devices connect, everything after the greeting is encrypted and authenticated, fresh keys per connection) with a small authenticated-encryption layer from CryptoKit instead. Task 11 updates the spec to match.
+**Change from the spec (linking, decided 2026-12-21 after review of Task 3):** typing the code on one device let any nearby device link itself to the device showing the code, because the code comes from public values. Both devices now show the code and the person confirms on each. Task 3 below still shows the first version; the branch has the reworked `PairingFlow` with `confirmCode: @Sendable (String, DeviceInfo) async -> Bool` on both `join` and `host`, `Pairing.proof(key:deviceID:)`, and no `RadarError.wrongCode`. Tasks 8, 10 and 11 below use the new version.
+
+**Change from the spec (encryption):** Network.framework's pre-shared-key support is TLS 1.2 PSK cipher suites with keys added to the listener up front, which does not fit one key per linked device. The plan keeps the spec's security properties (only linked devices connect, everything after the greeting is encrypted and authenticated, fresh keys per connection) with a small authenticated-encryption layer from CryptoKit instead. Task 11 updates the spec to match.
 
 ## Test command
 
@@ -299,7 +301,6 @@ public enum RadarError: Error, Equatable, Sendable {
     case protocolViolation
     case notLinked
     case unknownPeer
-    case wrongCode
     case cancelled
     case hashMismatch
     case peer(RadarErrorCode, String)
@@ -353,7 +354,7 @@ Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>"
 **Interfaces:**
 - Consumes: `RadarRecord`, `RadarMessage`, `RadarError`, `DeviceInfo` (Task 1).
 - Produces:
-  - `Pairing.randomNonce() -> Data` (32 bytes), `Pairing.commitment(publicKey:nonce:) -> Data`, `Pairing.code(initiatorKey:initiatorNonce:joinerKey:joinerNonce:) -> String` (six digits), `Pairing.sharedKey(privateKey:peerPublicKey:initiatorNonce:joinerNonce:) throws -> SymmetricKey`, `Pairing.proof(key:joinerID:) -> Data`.
+  - `Pairing.randomNonce() -> Data` (32 bytes), `Pairing.commitment(publicKey:nonce:) -> Data`, `Pairing.code(initiatorKey:initiatorNonce:joinerKey:joinerNonce:) -> String` (six digits), `Pairing.sharedKey(privateKey:peerPublicKey:initiatorNonce:joinerNonce:) throws -> SymmetricKey`, `Pairing.proof(key:deviceID:) -> Data`.
   - `SessionKeys(linkKey:clientNonce:serverNonce:)` with `.clientToServer`, `.serverToClient`.
   - `SymmetricKey.data: Data`.
   - `LinkedDevice(id:name:key:)`, `.id`, `.name`, `.keyData`, `.key`; `Codable`, `Identifiable`.
@@ -535,8 +536,8 @@ public enum Pairing {
     }
 
     /// Proves to the host that the joiner typed the right code and holds the same key.
-    public static func proof(key: SymmetricKey, joinerID: String) -> Data {
-        Data(HMAC<SHA256>.authenticationCode(for: Data("lukusali-confirm-v1:\(joinerID)".utf8), using: key))
+    public static func proof(key: SymmetricKey, deviceID: String) -> Data {
+        Data(HMAC<SHA256>.authenticationCode(for: Data("lukusali-confirm-v1:\(deviceID)".utf8), using: key))
     }
 }
 
@@ -772,6 +773,8 @@ Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>"
 ---
 
 ### Task 3: Linking with a code
+
+> **Superseded in part.** After review, linking became numeric comparison (see "Change from the spec (linking)" above). The code below is the first version; the branch holds the reworked one (commit "Link devices by comparing the code on both screens").
 
 **Files:**
 - Create: `RadarKit/PairingFlow.swift`
@@ -1729,8 +1732,8 @@ Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>"
 - Consumes: `DeviceInfo.current`, `LinkedDeviceStore`, `KeychainLinkedDeviceStore`, `LibraryRadarProvider` (Task 7); `NWTransport`, `PairingFlow`, `Handshake`, `RadarServer`, `SecureSession`, `RadarProtocol` (RadarKit); `RadarDownloads.shared.peersChanged(nearbyIDs:)` (Task 9, which this task also stubs, see Step 1).
 - Produces (all MainActor):
   - `PeerService.shared`; `struct NearbyPeer: Identifiable, Equatable { id, name, endpoint: NWEndpoint, isLinking }`.
-  - Observable state: `nearby: [NearbyPeer]`, `linked: [LinkedDevice]`, `isLinking: Bool`, `pairingCode: String?`, `pairingPeerName: String?`, `localNetworkDenied: Bool`, and `me: DeviceInfo`.
-  - `start()`, `startIfLinked()`, `stop()`, `refresh()`, `startLinking()`, `stopLinking()`, `link(with:enterCode:) async throws`, `unlink(_ id: String)`, `openSession(to peerID: String) async throws -> SecureSession`.
+  - Observable state: `nearby: [NearbyPeer]`, `linked: [LinkedDevice]`, `isLinking: Bool`, `codePrompt: CodePrompt?` (`struct CodePrompt: Equatable { code, peerName }`), `localNetworkDenied: Bool`, and `me: DeviceInfo`.
+  - `start()`, `startIfLinked()`, `stop()`, `refresh()`, `startLinking()`, `stopLinking()`, `answerCode(_ match: Bool)`, `link(with:) async throws`, `unlink(_ id: String)`, `openSession(to peerID: String) async throws -> SecureSession`.
 
 - [ ] **Step 1: Stub the download hook so this task builds on its own**
 
@@ -1767,11 +1770,16 @@ final class PeerService {
         let isLinking: Bool
     }
 
+    /// The code both devices show while linking; the person compares them and answers on each device.
+    struct CodePrompt: Equatable {
+        let code: String
+        let peerName: String
+    }
+
     private(set) var nearby: [NearbyPeer] = []
     private(set) var linked: [LinkedDevice] = []
     private(set) var isLinking = false
-    private(set) var pairingCode: String?
-    private(set) var pairingPeerName: String?
+    private(set) var codePrompt: CodePrompt?
     private(set) var localNetworkDenied = false
 
     @ObservationIgnored let me: DeviceInfo
@@ -1779,6 +1787,8 @@ final class PeerService {
     @ObservationIgnored private let provider: any RadarLibraryProvider
     @ObservationIgnored private var listener: NWListener?
     @ObservationIgnored private var browser: NWBrowser?
+    @ObservationIgnored private var codeAnswer: CheckedContinuation<Bool, Never>?
+    @ObservationIgnored private var isHostingLink = false
 
     init(store: any LinkedDeviceStore = KeychainLinkedDeviceStore(),
          provider: any RadarLibraryProvider = LibraryRadarProvider()) {
@@ -1866,12 +1876,15 @@ final class PeerService {
                 try await transport.start()
                 switch try await transport.receiveMessage() {
                 case .pairHello(let joiner, let commitment):
-                    guard isLinking else {
+                    // One linking attempt at a time, and only while this device is showing Link Device.
+                    guard isLinking, !isHostingLink else {
                         await transport.close()
                         return
                     }
+                    isHostingLink = true
+                    defer { isHostingLink = false }
                     let device = try await PairingFlow.host(over: transport, me: me, joiner: joiner, commitment: commitment) { code, peer in
-                        await self.show(code: code, for: peer.name)
+                        await self.confirm(code: code, peerName: peer.name)
                     }
                     await transport.close()
                     try store.save(device)
@@ -1887,15 +1900,21 @@ final class PeerService {
                 }
             } catch {
                 await transport.close()
-                pairingCode = nil
-                pairingPeerName = nil
             }
         }
     }
 
-    private func show(code: String, for name: String) {
-        pairingCode = code
-        pairingPeerName = name
+    /// Shows the code and waits until the person taps Codes Match (true) or Cancel (false).
+    private func confirm(code: String, peerName: String) async -> Bool {
+        codeAnswer?.resume(returning: false)
+        codePrompt = CodePrompt(code: code, peerName: peerName)
+        return await withCheckedContinuation { codeAnswer = $0 }
+    }
+
+    func answerCode(_ match: Bool) {
+        codePrompt = nil
+        codeAnswer?.resume(returning: match)
+        codeAnswer = nil
     }
 
     // MARK: Browsing
@@ -1945,16 +1964,23 @@ final class PeerService {
 
     func stopLinking() {
         isLinking = false
-        pairingCode = nil
-        pairingPeerName = nil
+        if codePrompt != nil { answerCode(false) }
         listener?.service = advertisedService()
     }
 
-    /// Links with a device that is showing a code. `enterCode` asks the person for it (attempt 1...3, nil cancels).
-    func link(with peer: NearbyPeer, enterCode: @escaping @Sendable (Int) async -> String?) async throws {
+    /// Links with a device that is waiting in Link Device. Both devices show the same code for the person to compare.
+    func link(with peer: NearbyPeer) async throws {
         let transport = NWTransport(NWConnection(to: peer.endpoint, using: Self.parameters()))
         try await transport.start()
-        let device = try await PairingFlow.join(over: transport, me: me, enterCode: enterCode)
+        let device: LinkedDevice
+        do {
+            device = try await PairingFlow.join(over: transport, me: me) { code, host in
+                await self.confirm(code: code, peerName: host.name)
+            }
+        } catch {
+            if codePrompt != nil { answerCode(false) }
+            throw error
+        }
         await transport.close()
         try store.save(device)
         linked = store.all()
@@ -2163,7 +2189,7 @@ Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>"
 
 **Interfaces:**
 - Consumes: `PeerService` (Task 8), `RadarDownloads` (Task 9), `RadarClient`, `SerialGate`, `SecureSession`, `RemoteBook`, `RadarError` (RadarKit); `GeneratedCover`, `ImageUtil`, `BookFormat`, `Book`, `LibraryStore.indexContentHashes()` (app).
-- Produces: `DevicesView`, `DeviceLibraryView(peerID:name:)`, `RemoteBookCell`, `ShowCodeSheet`, `EnterCodeSheet`, `CodeEntry`, `RemoteCoverLoader`, `DeviceRow`, `LocalNetworkDeniedView`; `AppTab.devices`.
+- Produces: `DevicesView`, `DeviceLibraryView(peerID:name:)`, `RemoteBookCell`, `LinkingSheet`, `RemoteCoverLoader`, `DeviceRow`, `LocalNetworkDeniedView`; `AppTab.devices`.
 
 - [ ] **Step 1: Write `Lukusali/Radar/RadarViews.swift`**
 
@@ -2180,7 +2206,6 @@ import UIKit
 
 struct DevicesView: View {
     @State private var radar = PeerService.shared
-    @State private var codeEntry = CodeEntry()
     @State private var errorMessage: String?
 
     var body: some View {
@@ -2225,11 +2250,9 @@ struct DevicesView: View {
                 Button { radar.startLinking() } label: { Label("Link Device", systemImage: "plus") }
             }
         }
-        .sheet(isPresented: Binding(get: { radar.isLinking }, set: { if !$0 { radar.stopLinking() } })) {
-            ShowCodeSheet()
-        }
-        .sheet(isPresented: Bindable(codeEntry).isPresented) {
-            EnterCodeSheet(entry: codeEntry)
+        .sheet(isPresented: Binding(get: { radar.isLinking || radar.codePrompt != nil },
+                                    set: { if !$0 { radar.stopLinking(); radar.answerCode(false) } })) {
+            LinkingSheet()
         }
         .alert("Linking Failed", isPresented: Binding(get: { errorMessage != nil }, set: { if !$0 { errorMessage = nil } })) {
             Button("OK") {}
@@ -2240,13 +2263,11 @@ struct DevicesView: View {
     }
 
     private func join(_ peer: PeerService.NearbyPeer) {
-        let entry = codeEntry
         Task {
             do {
-                try await radar.link(with: peer) { attempt in await entry.request(attempt: attempt) }
+                try await radar.link(with: peer)
             } catch RadarError.cancelled {
-            } catch RadarError.wrongCode {
-                errorMessage = String(localized: "The code did not match three times. Start linking again on \(peer.name).")
+                errorMessage = String(localized: "Linking was cancelled. If the codes did not match, someone else may have tried to link. Start again on \(peer.name).")
             } catch {
                 errorMessage = String(localized: "Could not link with \(peer.name). Keep both devices close together and try again.")
             }
@@ -2297,41 +2318,24 @@ struct LocalNetworkDeniedView: View {
 
 // MARK: - Linking sheets
 
-/// Bridges the joiner's code prompts to a sheet.
-@Observable
-final class CodeEntry {
-    var isPresented = false
-    private(set) var attempt = 1
-    @ObservationIgnored private var continuation: CheckedContinuation<String?, Never>?
-
-    func request(attempt: Int) async -> String? {
-        self.attempt = attempt
-        isPresented = true
-        return await withCheckedContinuation { continuation = $0 }
-    }
-
-    func submit(_ code: String) { finish(code) }
-    func cancel() { finish(nil) }
-
-    private func finish(_ value: String?) {
-        isPresented = false
-        continuation?.resume(returning: value)
-        continuation = nil
-    }
-}
-
-struct ShowCodeSheet: View {
+/// Shown on both devices while linking: first a wait for the other device, then the code to compare.
+struct LinkingSheet: View {
     @State private var radar = PeerService.shared
 
     var body: some View {
         NavigationStack {
             VStack(spacing: 20) {
-                if let code = radar.pairingCode {
-                    Text("Enter this code on \(radar.pairingPeerName ?? "")")
+                if let prompt = radar.codePrompt {
+                    Text("Check that \(prompt.peerName) shows the same code")
                         .font(.headline)
-                    Text("\(code.prefix(3)) \(code.suffix(3))")
+                        .multilineTextAlignment(.center)
+                    Text("\(prompt.code.prefix(3)) \(prompt.code.suffix(3))")
                         .font(.system(size: 48, weight: .semibold, design: .rounded))
                         .monospacedDigit()
+                    Text("Tap Codes Match on both devices. If the codes differ, tap Cancel.")
+                        .font(.callout)
+                        .foregroundStyle(.secondary)
+                        .multilineTextAlignment(.center)
                 } else {
                     ProgressView()
                     Text("On your other device, open Devices and choose “Link with \(radar.me.name)”.")
@@ -2340,56 +2344,19 @@ struct ShowCodeSheet: View {
                 }
             }
             .padding(32)
-            .frame(minWidth: 320, minHeight: 240)
+            .frame(minWidth: 320, minHeight: 260)
             .navigationTitle("Link Device")
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button("Cancel") { radar.stopLinking() }
-                }
-            }
-        }
-    }
-}
-
-struct EnterCodeSheet: View {
-    let entry: CodeEntry
-    @State private var code = ""
-
-    var body: some View {
-        NavigationStack {
-            Form {
-                Section {
-                    TextField("000000", text: $code)
-                        #if os(iOS)
-                        .keyboardType(.numberPad)
-                        #endif
-                        .font(.system(.title, design: .rounded))
-                        .monospacedDigit()
-                        .onChange(of: code) { _, new in
-                            let digits = String(new.filter(\.isNumber).prefix(6))
-                            if digits != new { code = digits }
-                        }
-                } header: {
-                    Text("Enter the code shown on the other device")
-                } footer: {
-                    if entry.attempt > 1 {
-                        Text("That code did not match. Attempt \(entry.attempt) of 3.")
-                            .foregroundStyle(.red)
+                    Button("Cancel") {
+                        radar.answerCode(false)
+                        radar.stopLinking()
                     }
                 }
-            }
-            .formStyle(.grouped)
-            .navigationTitle("Link Device")
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button("Cancel") { entry.cancel() }
-                }
-                ToolbarItem(placement: .confirmationAction) {
-                    Button("Link") {
-                        entry.submit(code)
-                        code = ""
+                if radar.codePrompt != nil {
+                    ToolbarItem(placement: .confirmationAction) {
+                        Button("Codes Match") { radar.answerCode(true) }
                     }
-                    .disabled(code.count != 6)
                 }
             }
         }
@@ -2651,6 +2618,10 @@ Every later connection starts with a greeting in which both devices send a rando
 
 In the User experience section, replace `with a green dot and a book count when a device is nearby ("MacBook — 214 books")` with `with a green dot when a device is nearby`.
 
+Replace the Linking paragraph's first two sentences with: `**Linking.** "Link Device" on one device waits for the other; the other device lists "Link with MacBook". Both devices then show the same six-digit code, and the person taps Codes Match on each. After both confirm, the devices remember each other.`
+
+In the Security section, replace step 2 with: `2. Both devices compute the code as six decimal digits from SHA-256 over both public keys and both nonces, and both show it. The person confirms on each device that the codes match; each device then sends an HMAC proof made with the new key, and stores the link only after its own person confirmed and the other device's proof checked out. Matching codes mean no one sat in between; confirming on both devices means a stranger nearby cannot link itself to either one.` and delete step 4 (three wrong codes).
+
 Replace the `hello` bullet in the Protocol section with:
 
 ```markdown
@@ -2672,7 +2643,7 @@ Settings lists linked devices. Unlink deletes the shared key on this device at o
 Replace the first line of the Testing section's unit-test bullet with:
 
 ```markdown
-- Unit tests (`RadarKitTests`, which never launch the app): a correct code links, a wrong code does not, a broken commitment is detected; records encode and decode; sessions reject a wrong key and forged frames; a download resumes from an offset; a missing book is reported.
+- Unit tests (`RadarKitTests`, which never launch the app): confirming on both devices links, cancelling on either does not, a broken commitment, a wrong proof and a malformed key are detected; records encode and decode; sessions reject a wrong key and forged frames; a download resumes from an offset; a missing book is reported.
 ```
 
 - [ ] **Step 3: Run all tests and both builds**
@@ -2685,7 +2656,7 @@ Install the Debug build on the Mac and on the iPhone (and the iPad if at hand). 
 
 1. On the iPhone, open Settings → Devices. iOS asks for Local Network access: allow it.
 2. On the Mac, open Devices and click Link Device. On the iPhone, "Ready to Link" shows the Mac.
-3. Tap it on the iPhone, type a wrong code: the sheet says attempt 2 of 3. Type the code shown on the Mac: both devices list each other under My Devices, with a green dot.
+3. Tap it on the iPhone: both devices show the same six digits. Tap Cancel on the Mac: both sheets close and nothing is linked. Start again, tap Codes Match on both: both devices list each other under My Devices, with a green dot.
 4. On the iPhone, open the Mac: its books appear with covers; books the iPhone already has show "In Library".
 5. Download a large PDF. Halfway through, turn Wi-Fi and Bluetooth off on the iPhone: the book shows Resume. Turn them back on: the download continues and the book opens in the Library at the Mac's reading position.
 6. Unlink the Mac on the iPhone. On the Mac, opening the iPhone's library shows the "unlink it here too" message.
