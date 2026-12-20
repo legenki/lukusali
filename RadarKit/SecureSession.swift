@@ -2,7 +2,7 @@ import CryptoKit
 import Foundation
 
 /// An encrypted, authenticated channel to a linked device.
-/// Send one request at a time: frames carry a counter, so overlapping sends from two tasks would arrive out of order.
+/// Frames carry a counter, so sealing and sending (and receiving) run one at a time, in arrival order.
 public actor SecureSession {
     public let peer: DeviceInfo
     private let transport: any FrameTransport
@@ -10,6 +10,8 @@ public actor SecureSession {
     private let receiveKey: SymmetricKey
     private var sendCounter: UInt64 = 0
     private var receiveCounter: UInt64 = 0
+    private let sendGate = SerialGate()
+    private let receiveGate = SerialGate()
 
     public init(transport: any FrameTransport, peer: DeviceInfo, sendKey: SymmetricKey, receiveKey: SymmetricKey) {
         self.transport = transport
@@ -25,9 +27,17 @@ public actor SecureSession {
     }
 
     public func send(_ record: RadarRecord) async throws {
-        let box = try ChaChaPoly.seal(try record.encoded(), using: sendKey, nonce: Self.nonce(sendCounter))
-        sendCounter += 1
-        try await transport.send(box.ciphertext + box.tag)
+        let plain = try record.encoded()
+        await sendGate.enter()
+        do {
+            let box = try ChaChaPoly.seal(plain, using: sendKey, nonce: Self.nonce(sendCounter))
+            sendCounter += 1
+            try await transport.send(box.ciphertext + box.tag)
+        } catch {
+            await sendGate.leave()
+            throw error
+        }
+        await sendGate.leave()
     }
 
     public func send(_ message: RadarMessage) async throws {
@@ -35,18 +45,31 @@ public actor SecureSession {
     }
 
     public func receive() async throws -> RadarRecord {
-        let frame = try await transport.receive()
-        guard frame.count >= 16 else { throw RadarError.notLinked }
+        await receiveGate.enter()
         let plain: Data
         do {
+            plain = try await openNextFrame()
+        } catch {
+            await receiveGate.leave()
+            throw error
+        }
+        await receiveGate.leave()
+        return try RadarRecord(decoding: plain)
+    }
+
+    private func openNextFrame() async throws -> Data {
+        let frame = try await transport.receive()
+        do {
+            guard frame.count >= 16 else { throw RadarError.notLinked }
             let box = try ChaChaPoly.SealedBox(nonce: Self.nonce(receiveCounter),
                                                ciphertext: frame.dropLast(16), tag: frame.suffix(16))
-            plain = try ChaChaPoly.open(box, using: receiveKey)
+            let plain = try ChaChaPoly.open(box, using: receiveKey)
+            receiveCounter += 1
+            return plain
         } catch {
+            await transport.close()
             throw RadarError.notLinked
         }
-        receiveCounter += 1
-        return try RadarRecord(decoding: plain)
     }
 
     public func receiveMessage() async throws -> RadarMessage {

@@ -26,7 +26,7 @@ extension FrameTransport {
 public actor MemoryTransport: FrameTransport {
     private var peer: MemoryTransport?
     private var inbox: [Data] = []
-    private var waiter: CheckedContinuation<Data, Error>?
+    private var waiters: [CheckedContinuation<Data, Error>] = []
     private var closed = false
 
     public static func pair() async -> (MemoryTransport, MemoryTransport) {
@@ -40,9 +40,8 @@ public actor MemoryTransport: FrameTransport {
     private func connect(to other: MemoryTransport) { peer = other }
 
     private func deliver(_ frame: Data) {
-        if let waiter {
-            self.waiter = nil
-            waiter.resume(returning: frame)
+        if !waiters.isEmpty {
+            waiters.removeFirst().resume(returning: frame)
         } else {
             inbox.append(frame)
         }
@@ -50,8 +49,13 @@ public actor MemoryTransport: FrameTransport {
 
     private func peerClosed() {
         closed = true
-        waiter?.resume(throwing: RadarError.closed)
-        waiter = nil
+        failWaiters()
+    }
+
+    private func failWaiters() {
+        let pending = waiters
+        waiters = []
+        for waiter in pending { waiter.resume(throwing: RadarError.closed) }
     }
 
     public func send(_ frame: Data) async throws {
@@ -62,14 +66,13 @@ public actor MemoryTransport: FrameTransport {
     public func receive() async throws -> Data {
         if !inbox.isEmpty { return inbox.removeFirst() }
         if closed { throw RadarError.closed }
-        return try await withCheckedThrowingContinuation { waiter = $0 }
+        return try await withCheckedThrowingContinuation { waiters.append($0) }
     }
 
     public func close() async {
         guard !closed else { return }
         closed = true
-        waiter?.resume(throwing: RadarError.closed)
-        waiter = nil
+        failWaiters()
         await peer?.peerClosed()
     }
 }

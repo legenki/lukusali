@@ -10,6 +10,9 @@ struct CryptoTests {
         #expect(code.allSatisfy { $0.isNumber })
         #expect(code == Pairing.code(initiatorKey: Data([1]), initiatorNonce: Data([2]), joinerKey: Data([3]), joinerNonce: Data([4])))
         #expect(code != Pairing.code(initiatorKey: Data([1]), initiatorNonce: Data([2]), joinerKey: Data([3]), joinerNonce: Data([5])))
+        #expect(code != Pairing.code(initiatorKey: Data([9]), initiatorNonce: Data([2]), joinerKey: Data([3]), joinerNonce: Data([4])))
+        #expect(code != Pairing.code(initiatorKey: Data([1]), initiatorNonce: Data([9]), joinerKey: Data([3]), joinerNonce: Data([4])))
+        #expect(code != Pairing.code(initiatorKey: Data([1]), initiatorNonce: Data([2]), joinerKey: Data([9]), joinerNonce: Data([4])))
     }
 
     @Test func commitmentBindsKeyAndNonce() {
@@ -69,5 +72,68 @@ struct CryptoTests {
         async let received = capture { try await server.receive() }
         await client.close()
         #expect(await received.error as? RadarError == .closed)
+    }
+
+    @Test func proofDependsOnKeyAndJoinerID() {
+        let key = SymmetricKey(size: .bits256)
+        let proof = Pairing.proof(key: key, joinerID: "phone")
+        #expect(proof == Pairing.proof(key: key, joinerID: "phone"))
+        #expect(proof != Pairing.proof(key: SymmetricKey(size: .bits256), joinerID: "phone"))
+        #expect(proof != Pairing.proof(key: key, joinerID: "other"))
+    }
+
+    @Test func sessionKeysDifferByDirectionAndNonce() {
+        let link = SymmetricKey(size: .bits256)
+        let a = SessionKeys(linkKey: link, clientNonce: Data([1]), serverNonce: Data([2]))
+        let b = SessionKeys(linkKey: link, clientNonce: Data([3]), serverNonce: Data([2]))
+        let c = SessionKeys(linkKey: link, clientNonce: Data([1]), serverNonce: Data([4]))
+        #expect(a.clientToServer.data != a.serverToClient.data)
+        #expect(a.clientToServer.data != b.clientToServer.data)
+        #expect(a.clientToServer.data != c.clientToServer.data)
+    }
+
+    @Test func reflectedFrameIsRejected() async throws {
+        let (clientEnd, serverEnd) = await MemoryTransport.pair()
+        let recorder = RecordingTransport(clientEnd)
+        let link = SymmetricKey(size: .bits256)
+        let keys = SessionKeys(linkKey: link, clientNonce: Data([1]), serverNonce: Data([2]))
+        let client = SecureSession(transport: recorder, peer: macInfo,
+                                   sendKey: keys.clientToServer, receiveKey: keys.serverToClient)
+        try await client.send(.listRequest)
+        let frame = try #require(await recorder.frames.first)
+        // The attacker bounces the client's own frame back to it.
+        try await serverEnd.send(frame)
+        await #expect(throws: RadarError.notLinked) { try await client.receive() }
+    }
+
+    @Test func replayedFrameIsRejected() async throws {
+        let (clientEnd, serverEnd) = await MemoryTransport.pair()
+        let recorder = RecordingTransport(clientEnd)
+        let link = SymmetricKey(size: .bits256)
+        let keys = SessionKeys(linkKey: link, clientNonce: Data([1]), serverNonce: Data([2]))
+        let client = SecureSession(transport: recorder, peer: macInfo,
+                                   sendKey: keys.clientToServer, receiveKey: keys.serverToClient)
+        let server = SecureSession(transport: serverEnd, peer: phoneInfo,
+                                   sendKey: keys.serverToClient, receiveKey: keys.clientToServer)
+        try await client.send(.listRequest)
+        let frame = try #require(await recorder.frames.first)
+        #expect(try await server.receiveMessage() == .listRequest)
+        try await clientEnd.send(frame)
+        await #expect(throws: RadarError.notLinked) { try await server.receive() }
+    }
+
+    @Test func concurrentSendsStayInOrder() async throws {
+        let (client, server) = await sessionPair()
+        try await withThrowingTaskGroup(of: Void.self) { group in
+            for i in 0..<20 {
+                group.addTask { try await client.send(.coverRequest(bookID: "\(i)")) }
+            }
+            try await group.waitForAll()
+        }
+        var ids = Set<String>()
+        for _ in 0..<20 {
+            if case .coverRequest(let id) = try await server.receiveMessage() { ids.insert(id) }
+        }
+        #expect(ids.count == 20)
     }
 }

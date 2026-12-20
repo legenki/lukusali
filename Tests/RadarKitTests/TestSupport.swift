@@ -1,5 +1,6 @@
 import CryptoKit
 import Foundation
+import os
 @testable import RadarKit
 
 let macInfo = DeviceInfo(id: "mac", name: "MacBook")
@@ -48,4 +49,18 @@ actor CodeBox {
 actor Counter {
     private(set) var value = 0
     func increment() { value += 1 }
+}
+
+/// Passes frames through and remembers the ones sent, so a test can replay them.
+final class RecordingTransport: FrameTransport {
+    private let inner: any FrameTransport
+    private let log = OSAllocatedUnfairLock(initialState: [Data]())
+    init(_ inner: any FrameTransport) { self.inner = inner }
+    var frames: [Data] { get async { log.withLock { $0 } } }
+    func send(_ frame: Data) async throws {
+        log.withLock { $0.append(frame) }
+        try await inner.send(frame)
+    }
+    func receive() async throws -> Data { try await inner.receive() }
+    func close() async { await inner.close() }
 }
