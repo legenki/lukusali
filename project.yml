@@ -92,6 +92,8 @@ targets:
         CFBundleDisplayName: Lukusali
         LSApplicationCategoryType: public.app-category.books
         ITSAppUsesNonExemptEncryption: false
+        NSLocalNetworkUsageDescription: Lukusali finds your other devices nearby so you can copy books between them.
+        NSBonjourServices: [_lukusali._tcp]
         UILaunchScreen: {}
         UIApplicationSceneManifest:
           UIApplicationSupportsMultipleScenes: true
@@ -172,12 +174,15 @@ targets:
         com.apple.security.files.bookmarks.app-scope: true
         com.apple.security.files.downloads.read-write: true
         com.apple.security.network.client: true
+        com.apple.security.network.server: true
     info:
       path: Support/Info-macOS.plist
       properties:
         CFBundleDisplayName: Lukusali
         LSApplicationCategoryType: public.app-category.books
         ITSAppUsesNonExemptEncryption: false
+        NSLocalNetworkUsageDescription: Lukusali finds your other devices nearby so you can copy books between them.
+        NSBonjourServices: [_lukusali._tcp]
         NSAppTransportSecurity:
           NSAllowsArbitraryLoads: true
         CFBundleDocumentTypes: *doctypes

@@ -123,6 +123,8 @@ final class Book {
     var language: String?
     var series: String?
     var summary: String?
+    /// SHA-256 of the file, lowercase hex. Recognises the same book on another device.
+    var contentHash: String?
     @Attribute(.externalStorage) var coverData: Data?
 
     @Relationship(deleteRule: .cascade, inverse: \BookmarkItem.book) var bookmarks: [BookmarkItem] = []

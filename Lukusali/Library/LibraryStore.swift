@@ -1,6 +1,7 @@
 import Foundation
 import SwiftData
 import SwiftUI
+import RadarKit
 
 @Observable
 final class LibraryStore {
@@ -181,6 +182,7 @@ final class LibraryStore {
         book.series = meta.series
         book.summary = meta.summary
         book.coverData = meta.cover
+        book.contentHash = await Task.detached(priority: .utility) { try? FileHasher.sha256(of: url) }.value
         context.insert(book)
         return book
     }

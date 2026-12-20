@@ -8,6 +8,7 @@
 
 /* Begin PBXBuildFile section */
 		00087B5F48E4FB64FCD7DDC5 /* GUnicode.cpp in Sources */ = {isa = PBXBuildFile; fileRef = F7A2E261F753A0F9E442E3AA /* GUnicode.cpp */; };
+		0051CCA3CE041C0CE95F0FFC /* LinkedDeviceStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = BAE2533689A620BEFAE3CAC4 /* LinkedDeviceStore.swift */; };
 		00814BC7A5F4E48A28D44109 /* OPDSCredentials.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0F0EC77D9BC6CB81496471E4 /* OPDSCredentials.swift */; };
 		018001620076F94DE260F931 /* OPDSCredentials.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0F0EC77D9BC6CB81496471E4 /* OPDSCredentials.swift */; };
 		01960EF52837AFC5DC5C63B1 /* DjVuFile.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 3B91E932E79C974096D9A54A /* DjVuFile.cpp */; };
@@ -33,6 +34,8 @@
 		17C91433AF5CFC46ADD1F107 /* Platform.swift in Sources */ = {isa = PBXBuildFile; fileRef = F9192D828F94C192C2E8C0B9 /* Platform.swift */; };
 		185B9736FEFB97DF305E0099 /* DjVuPalette.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 619651E414F6B1C867BF8A1A /* DjVuPalette.cpp */; };
 		18D51D3A3673847F9237DC20 /* UnicodeByteStream.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 9B7262320ED98112FD6B2F5B /* UnicodeByteStream.cpp */; };
+		1AC38C8F3E0AE51522DBE090 /* DeviceIdentity.swift in Sources */ = {isa = PBXBuildFile; fileRef = B5849C1019F50E3FBA2D2B85 /* DeviceIdentity.swift */; };
+		1B3021FFFE976D6612F9B7AB /* DeviceIdentity.swift in Sources */ = {isa = PBXBuildFile; fileRef = B5849C1019F50E3FBA2D2B85 /* DeviceIdentity.swift */; };
 		1C813895D01687C49340CE0F /* NWTransportTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 487FAAA861A369DF0B8F8FB7 /* NWTransportTests.swift */; };
 		1D3CB6616A3DE0E8F8AFF1C6 /* DjVmDir.cpp in Sources */ = {isa = PBXBuildFile; fileRef = BE66BE9F725A9A0635948A73 /* DjVmDir.cpp */; };
 		1EFF2B7ED9B991F0C817D733 /* debug.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 9A26E08BAE4F815E1415832E /* debug.cpp */; };
@@ -84,6 +87,7 @@
 		51601A361E0A83267269A3F5 /* GContainer.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 7E988206366DEAA308AB87CF /* GContainer.cpp */; };
 		51CD46C0912E47B3FBEAB4F4 /* DjVmDir0.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 63732F486FE58D16D8C5A140 /* DjVmDir0.cpp */; };
 		52DFD0739D374CB0A30FB890 /* DjVuToPS.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 1B432E55E04616A286FEE963 /* DjVuToPS.cpp */; };
+		550195B464308A524EFA9593 /* LinkedDeviceStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = BAE2533689A620BEFAE3CAC4 /* LinkedDeviceStore.swift */; };
 		55CCFC4FAB5E191F1E7E1CE3 /* PairingFlowTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 522229310C8BC571FC20CF37 /* PairingFlowTests.swift */; };
 		56B835665BE06DCE32EF02A1 /* GRect.cpp in Sources */ = {isa = PBXBuildFile; fileRef = F105ED9D7E9405DCEC3E67B4 /* GRect.cpp */; };
 		5BBE89A6EEA2EAC6665B521B /* RadarMessage.swift in Sources */ = {isa = PBXBuildFile; fileRef = 012EA297FF7FFC7602987EF0 /* RadarMessage.swift */; };
@@ -114,6 +118,7 @@
 		7EC1D17AA69D53CF36E7293C /* LukusaliApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 136D74D7429E97017E74FAD7 /* LukusaliApp.swift */; };
 		7FC424D085C309C667C766AA /* FB2.swift in Sources */ = {isa = PBXBuildFile; fileRef = 288CE8A5F14C0130BB5DA488 /* FB2.swift */; };
 		806F4996067779D627F6EC44 /* OtherTabs.swift in Sources */ = {isa = PBXBuildFile; fileRef = C77E63CA45E035E4E00745D7 /* OtherTabs.swift */; };
+		835E7FD826F6BA645A85F46F /* LibraryRadarProvider.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6FED985B336B76E02046A600 /* LibraryRadarProvider.swift */; };
 		837C2DE9A062D5CE8CDF1425 /* MMX.cpp in Sources */ = {isa = PBXBuildFile; fileRef = F6C1583308E57D6622EF7849 /* MMX.cpp */; };
 		8399278CE6A441737AE0507E /* TextFormats.swift in Sources */ = {isa = PBXBuildFile; fileRef = F750423F34872BF6049B806B /* TextFormats.swift */; };
 		8513E3C8C83854F1ABF3A990 /* DjVmDir.cpp in Sources */ = {isa = PBXBuildFile; fileRef = BE66BE9F725A9A0635948A73 /* DjVmDir.cpp */; };
@@ -201,6 +206,7 @@
 		E335EF7F72D7E936C7E4ACC0 /* BSEncodeByteStream.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 4F69514902C3D7685B9FA56D /* BSEncodeByteStream.cpp */; };
 		E4B965BAC77EDBED7BDEF4CA /* GString.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 5D726D5F97D5DADB01F54997 /* GString.cpp */; };
 		E67AA6B71423C3CFB6A5BD89 /* DjVuToPS.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 1B432E55E04616A286FEE963 /* DjVuToPS.cpp */; };
+		E7372C902A8F08055DD68C7F /* LibraryRadarProvider.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6FED985B336B76E02046A600 /* LibraryRadarProvider.swift */; };
 		E8505525F4CC40C9FA3C5417 /* XMLParser.cpp in Sources */ = {isa = PBXBuildFile; fileRef = DCA2A40F21F0C1368358E10D /* XMLParser.cpp */; };
 		E9E47AEE30383757AE2B28C1 /* DjVuPalette.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 619651E414F6B1C867BF8A1A /* DjVuPalette.cpp */; };
 		EA68CBDBF4089A4257FEB0E8 /* ReaderView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0E22F1A7EF6F951D7C3E906A /* ReaderView.swift */; };
@@ -344,6 +350,7 @@
 		6A0E5F7AA879514D8E29960A /* ReaderEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReaderEngine.swift; sourceTree = "<group>"; };
 		6BA31FCC6ED3CCCEE88D92A0 /* ByteStream.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = ByteStream.cpp; sourceTree = "<group>"; };
 		6BFD17D183C267764BD19303 /* NWTransport.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NWTransport.swift; sourceTree = "<group>"; };
+		6FED985B336B76E02046A600 /* LibraryRadarProvider.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LibraryRadarProvider.swift; sourceTree = "<group>"; };
 		708E0ADB9AA87645FA81EA88 /* XMLTree.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = XMLTree.swift; sourceTree = "<group>"; };
 		78BCDE114101E58A62EE3093 /* ComicReader.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ComicReader.swift; sourceTree = "<group>"; };
 		7E988206366DEAA308AB87CF /* GContainer.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = GContainer.cpp; sourceTree = "<group>"; };
@@ -364,9 +371,11 @@
 		ACD27E544EC33D5FB182981B /* GBitmap.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = GBitmap.cpp; sourceTree = "<group>"; };
 		AD14F30ECE65AA16FB58046B /* PDFReader.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PDFReader.swift; sourceTree = "<group>"; };
 		B53826655669CC698C255F97 /* DjVuDocument.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = DjVuDocument.cpp; sourceTree = "<group>"; };
+		B5849C1019F50E3FBA2D2B85 /* DeviceIdentity.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DeviceIdentity.swift; sourceTree = "<group>"; };
 		B685B9EDF373636CF585DF3A /* ServerClient.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ServerClient.swift; sourceTree = "<group>"; };
 		B8B4FD76D385926BF18EE13F /* DjVuNavDir.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = DjVuNavDir.cpp; sourceTree = "<group>"; };
 		BA3AA805F8B748CEF8C58BFD /* GMapAreas.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = GMapAreas.cpp; sourceTree = "<group>"; };
+		BAE2533689A620BEFAE3CAC4 /* LinkedDeviceStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LinkedDeviceStore.swift; sourceTree = "<group>"; };
 		BC11AEDC9775500A79FAE8EA /* Handshake.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Handshake.swift; sourceTree = "<group>"; };
 		BC658A97509C06B829F0E69E /* Arrays.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = Arrays.cpp; sourceTree = "<group>"; };
 		BE66BE9F725A9A0635948A73 /* DjVmDir.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = DjVmDir.cpp; sourceTree = "<group>"; };
@@ -449,6 +458,16 @@
 				6AE51F8B365B46712A573A27 /* djvulibre */,
 			);
 			path = Vendor;
+			sourceTree = "<group>";
+		};
+		3F61E157868D19F1C3861483 /* Radar */ = {
+			isa = PBXGroup;
+			children = (
+				B5849C1019F50E3FBA2D2B85 /* DeviceIdentity.swift */,
+				6FED985B336B76E02046A600 /* LibraryRadarProvider.swift */,
+				BAE2533689A620BEFAE3CAC4 /* LinkedDeviceStore.swift */,
+			);
+			path = Radar;
 			sourceTree = "<group>";
 		};
 		4947370D90C07D16C8866BB9 /* OPDS */ = {
@@ -676,6 +695,7 @@
 				11BC2C34CE1E15E995BAE309 /* Library */,
 				BBE9B2F7AC35B8ECDB0EC00B /* Models */,
 				4947370D90C07D16C8866BB9 /* OPDS */,
+				3F61E157868D19F1C3861483 /* Radar */,
 				B172B5936DDE7C872CB47194 /* Reader */,
 				50C0C8C25F5B9BA107A7C368 /* Resources */,
 				A5C5A4F684E0521458AB3F4B /* Services */,
@@ -927,12 +947,15 @@
 			files = (
 				481ED78392556E67F7A7BBBB /* BookContent.swift in Sources */,
 				362DBC63D6275EE0C6441CCA /* ComicReader.swift in Sources */,
+				1B3021FFFE976D6612F9B7AB /* DeviceIdentity.swift in Sources */,
 				A5CCC136D4A90AE411E7C6E3 /* DjVu.swift in Sources */,
 				C6E0C20A71C617090D3AB293 /* EPUB.swift in Sources */,
 				7FC424D085C309C667C766AA /* FB2.swift in Sources */,
 				C4E94D598A26D12CC5660A52 /* LibArchive.swift in Sources */,
+				E7372C902A8F08055DD68C7F /* LibraryRadarProvider.swift in Sources */,
 				F770FF61E490807C84284872 /* LibraryStore.swift in Sources */,
 				D21B91327E165CD0FEE5B6AF /* LibraryViews.swift in Sources */,
+				550195B464308A524EFA9593 /* LinkedDeviceStore.swift in Sources */,
 				7EC1D17AA69D53CF36E7293C /* LukusaliApp.swift in Sources */,
 				65017DFDB2005AD6FC9AD428 /* MOBI.swift in Sources */,
 				AE1BE845EDA9627B43BE0DAC /* Models.swift in Sources */,
@@ -1057,12 +1080,15 @@
 			files = (
 				8A254C2E1A3B7B75B41A0827 /* BookContent.swift in Sources */,
 				6454BD7FBBD2A00D84383D1C /* ComicReader.swift in Sources */,
+				1AC38C8F3E0AE51522DBE090 /* DeviceIdentity.swift in Sources */,
 				050BF30C779AEDAA4401005F /* DjVu.swift in Sources */,
 				9C8996AF2F5C2BDFA5BFEDD8 /* EPUB.swift in Sources */,
 				4EC3FDCD37D89DE88660581D /* FB2.swift in Sources */,
 				16603A80EB5CA5BD06320ABE /* LibArchive.swift in Sources */,
+				835E7FD826F6BA645A85F46F /* LibraryRadarProvider.swift in Sources */,
 				92FC8331D8D1CAA095E20192 /* LibraryStore.swift in Sources */,
 				3102F8C5748B103EB99D6A57 /* LibraryViews.swift in Sources */,
+				0051CCA3CE041C0CE95F0FFC /* LinkedDeviceStore.swift in Sources */,
 				6D55BF34F2788777B890168D /* LukusaliApp.swift in Sources */,
 				C6E7CE62F71976B3FEF1083C /* MOBI.swift in Sources */,
 				78E8330FCA63A3705D34B009 /* Models.swift in Sources */,
