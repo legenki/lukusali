@@ -136,5 +136,5 @@ Lukusali is an ebook reader. It ships with no books; to try it, open Catalogs �
 1. Xcode → Settings → Accounts: add the Apple ID of the paid developer account.
 2. developer.apple.com → Certificates, Identifiers & Profiles → Identifiers: register the App ID `app.lukusali.reader` (Xcode can also create it during the first archive).
 3. App Store Connect → Apps → New App: platforms iOS and macOS, name Lukusali, bundle ID `app.lukusali.reader`, SKU `lukusali-reader`. If the name is taken, try "Lukusali Reader".
-4. Upload both builds: `TEAM_ID=<your team ID> scripts/appstore-upload.sh`
+4. Create an App Store Connect API key (Users and Access → Integrations, role App Manager), save it as `~/.appstoreconnect/private_keys/AuthKey_<key ID>.p8`, then upload both builds: `TEAM_ID=<team ID> ASC_KEY_ID=<key ID> ASC_ISSUER_ID=<issuer ID> scripts/appstore-upload.sh`. Raise `CURRENT_PROJECT_VERSION` in `project.yml` before every new upload.
 5. Fill in the listing above for each platform, attach the screenshots, set App Privacy to "Data Not Collected", pick the uploaded builds and submit for review.
