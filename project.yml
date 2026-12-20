@@ -65,6 +65,7 @@ targets:
       properties:
         CFBundleDisplayName: Lukusali
         LSApplicationCategoryType: public.app-category.books
+        ITSAppUsesNonExemptEncryption: false
         UILaunchScreen: {}
         UIApplicationSceneManifest:
           UIApplicationSupportsMultipleScenes: true
@@ -147,6 +148,7 @@ targets:
       properties:
         CFBundleDisplayName: Lukusali
         LSApplicationCategoryType: public.app-category.books
+        ITSAppUsesNonExemptEncryption: false
         NSAppTransportSecurity:
           NSAllowsArbitraryLoads: true
         CFBundleDocumentTypes: *doctypes
