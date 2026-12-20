@@ -51,11 +51,37 @@ targets:
         HEADER_SEARCH_PATHS: [$(SRCROOT)/Support/DjVu, $(SRCROOT)/Vendor/djvulibre/libdjvu]
         SWIFT_DEFAULT_ACTOR_ISOLATION: nonisolated
         SKIP_INSTALL: YES
+  RadarKit:
+    type: framework
+    platform: [iOS, macOS]
+    sources:
+      - path: RadarKit
+    settings:
+      base:
+        PRODUCT_NAME: RadarKit
+        PRODUCT_BUNDLE_IDENTIFIER: app.lukusali.RadarKit
+        GENERATE_INFOPLIST_FILE: YES
+        SWIFT_DEFAULT_ACTOR_ISOLATION: nonisolated
+        SKIP_INSTALL: YES
+  RadarKitTests:
+    type: bundle.unit-test
+    platform: macOS
+    sources:
+      - path: Tests/RadarKitTests
+    dependencies:
+      - target: RadarKit_macOS
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: app.lukusali.RadarKitTests
+        GENERATE_INFOPLIST_FILE: YES
+        SWIFT_DEFAULT_ACTOR_ISOLATION: nonisolated
   Lukusali-iOS:
     templates: [App]
     platform: iOS
     dependencies:
       - target: DjVuLibre_iOS
+      - target: RadarKit_iOS
+    scheme: {}
     settings:
       base:
         TARGETED_DEVICE_FAMILY: "1,2"
@@ -131,6 +157,9 @@ targets:
     platform: macOS
     dependencies:
       - target: DjVuLibre_macOS
+      - target: RadarKit_macOS
+    scheme:
+      testTargets: [RadarKitTests]
     settings:
       base:
         COMBINE_HIDPI_IMAGES: YES

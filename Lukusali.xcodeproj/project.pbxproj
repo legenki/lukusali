@@ -15,14 +15,17 @@
 		027E361CB8A56FABF4A60F16 /* RSVPView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4F1ED6D4C8FB5747CB45A81B /* RSVPView.swift */; };
 		050BF30C779AEDAA4401005F /* DjVu.swift in Sources */ = {isa = PBXBuildFile; fileRef = F4DD0572B06C8F1ABBBD78A8 /* DjVu.swift */; };
 		06DF49A7D0918B2BF8502AAD /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 5B5F2F35E37EE65810FF5FF1 /* Assets.xcassets */; };
+		08A2863A8740DAB5FCB158D4 /* RadarKit.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 4C64E1C24BBBDDA545DF94CE /* RadarKit.framework */; };
 		0A7F82CB5C37891E7132D2EB /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = 174D563DFCDC57EDE71944D4 /* PrivacyInfo.xcprivacy */; };
 		0D0A8B4DBD8B2D73BFFA78A9 /* UnicodeByteStream.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 9B7262320ED98112FD6B2F5B /* UnicodeByteStream.cpp */; };
 		0D593DFB8C0C4087D11E79AE /* ReaderView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0E22F1A7EF6F951D7C3E906A /* ReaderView.swift */; };
 		101F1F6C3ECF658039EE6E9F /* ReaderEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6A0E5F7AA879514D8E29960A /* ReaderEngine.swift */; };
+		113326C524EB4E7B8D762783 /* RadarMessage.swift in Sources */ = {isa = PBXBuildFile; fileRef = 012EA297FF7FFC7602987EF0 /* RadarMessage.swift */; };
 		114EEE6E948646C6671FBD45 /* BSByteStream.cpp in Sources */ = {isa = PBXBuildFile; fileRef = DA31C5415D8898816F20CAF2 /* BSByteStream.cpp */; };
 		12A20A7B8CE60351C63A9CE9 /* ByteStream.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 6BA31FCC6ED3CCCEE88D92A0 /* ByteStream.cpp */; };
 		136244A7F24B02CF873C2B78 /* XMLTags.cpp in Sources */ = {isa = PBXBuildFile; fileRef = D8E5B6744604F863603DB7C3 /* XMLTags.cpp */; };
 		142C36DF606940C0DCD78BB0 /* GScaler.cpp in Sources */ = {isa = PBXBuildFile; fileRef = CB27E87FDD7CF6C71B247A35 /* GScaler.cpp */; };
+		14D17A4AEEDB6069AD2E7BFA /* RadarKit.framework in Embed Frameworks */ = {isa = PBXBuildFile; fileRef = 4C64E1C24BBBDDA545DF94CE /* RadarKit.framework */; settings = {ATTRIBUTES = (CodeSignOnCopy, RemoveHeadersOnCopy, ); }; };
 		16603A80EB5CA5BD06320ABE /* LibArchive.swift in Sources */ = {isa = PBXBuildFile; fileRef = 20A3A909E777CB99F0D87D44 /* LibArchive.swift */; };
 		178D61C500D16A31C8ACC8CA /* Arrays.cpp in Sources */ = {isa = PBXBuildFile; fileRef = BC658A97509C06B829F0E69E /* Arrays.cpp */; };
 		17C91433AF5CFC46ADD1F107 /* Platform.swift in Sources */ = {isa = PBXBuildFile; fileRef = F9192D828F94C192C2E8C0B9 /* Platform.swift */; };
@@ -39,6 +42,7 @@
 		27037E6D3A4F90FA8B9D72AB /* DjVuInfo.cpp in Sources */ = {isa = PBXBuildFile; fileRef = DFEBA306AD657AFEC6B691F2 /* DjVuInfo.cpp */; };
 		282DD28A6F628A82FA31FBD0 /* libDjVuLibre.a in Frameworks */ = {isa = PBXBuildFile; fileRef = 3AB79569350287443CD19B30 /* libDjVuLibre.a */; };
 		297BBE75040753F0B218E13F /* GSmartPointer.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 6928C7F8BA897C54A6466650 /* GSmartPointer.cpp */; };
+		2A2757BA6D3EC6970983F418 /* RadarKit.framework in Embed Frameworks */ = {isa = PBXBuildFile; fileRef = 4C64E1C24BBBDDA545DF94CE /* RadarKit.framework */; settings = {ATTRIBUTES = (CodeSignOnCopy, RemoveHeadersOnCopy, ); }; };
 		2DCA8EDA507A5457DF08C414 /* BSByteStream.cpp in Sources */ = {isa = PBXBuildFile; fileRef = DA31C5415D8898816F20CAF2 /* BSByteStream.cpp */; };
 		2FBD7B628A6D3D05A458203E /* GUnicode.cpp in Sources */ = {isa = PBXBuildFile; fileRef = F7A2E261F753A0F9E442E3AA /* GUnicode.cpp */; };
 		2FCD8F34546FCCDF1F41C0DD /* ReaderSheets.swift in Sources */ = {isa = PBXBuildFile; fileRef = DA2C76F3FE7220A18CB7FFB6 /* ReaderSheets.swift */; };
@@ -71,6 +75,7 @@
 		51CD46C0912E47B3FBEAB4F4 /* DjVmDir0.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 63732F486FE58D16D8C5A140 /* DjVmDir0.cpp */; };
 		52DFD0739D374CB0A30FB890 /* DjVuToPS.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 1B432E55E04616A286FEE963 /* DjVuToPS.cpp */; };
 		56B835665BE06DCE32EF02A1 /* GRect.cpp in Sources */ = {isa = PBXBuildFile; fileRef = F105ED9D7E9405DCEC3E67B4 /* GRect.cpp */; };
+		5BBE89A6EEA2EAC6665B521B /* RadarMessage.swift in Sources */ = {isa = PBXBuildFile; fileRef = 012EA297FF7FFC7602987EF0 /* RadarMessage.swift */; };
 		5C50958F12AAB39937FBA8E8 /* DjVuNavDir.cpp in Sources */ = {isa = PBXBuildFile; fileRef = B8B4FD76D385926BF18EE13F /* DjVuNavDir.cpp */; };
 		5E736EE3660ACD6AF446347F /* miniexp.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 125B2713E2F40BE646E1984A /* miniexp.cpp */; };
 		5E88B64ACF6C7673350899ED /* DjVuGlobal.cpp in Sources */ = {isa = PBXBuildFile; fileRef = D354FCB5D8B6B184BB8C8CB3 /* DjVuGlobal.cpp */; };
@@ -131,9 +136,11 @@
 		AE1BE845EDA9627B43BE0DAC /* Models.swift in Sources */ = {isa = PBXBuildFile; fileRef = C617307B2246B0B469B8DBEE /* Models.swift */; };
 		AEF9DA398E0101E356FA2884 /* PDFReader.swift in Sources */ = {isa = PBXBuildFile; fileRef = AD14F30ECE65AA16FB58046B /* PDFReader.swift */; };
 		AF35E651270F32D93FB38655 /* RootView.swift in Sources */ = {isa = PBXBuildFile; fileRef = FC4232CC327C552D1D2E3689 /* RootView.swift */; };
+		B1048847E71ED05FA1A26C08 /* RadarKit.framework in Embed Frameworks */ = {isa = PBXBuildFile; fileRef = 9B906816CFB362F737DDA701 /* RadarKit.framework */; settings = {ATTRIBUTES = (CodeSignOnCopy, RemoveHeadersOnCopy, ); }; };
 		B255E69920B30456F407DDF9 /* DjVuText.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 50AF2D3504DC7D276B505009 /* DjVuText.cpp */; };
 		B3BE39C18A93060132B3A818 /* GPixmap.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 8E6CEFD7ABD3B9C917CF743B /* GPixmap.cpp */; };
 		B5CCB82F3B1D5FFD8F79437B /* GBitmap.cpp in Sources */ = {isa = PBXBuildFile; fileRef = ACD27E544EC33D5FB182981B /* GBitmap.cpp */; };
+		B8382C76A0FAD5E75C6A868F /* RadarProtocolTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = DF46289B3A3BCF7800D1AD34 /* RadarProtocolTests.swift */; };
 		BD229876F917F3FF57D43711 /* GIFFManager.cpp in Sources */ = {isa = PBXBuildFile; fileRef = FD2EE331394602CD45D78C22 /* GIFFManager.cpp */; };
 		BF9A3073C6360AC23B1078E6 /* DjVuInfo.cpp in Sources */ = {isa = PBXBuildFile; fileRef = DFEBA306AD657AFEC6B691F2 /* DjVuInfo.cpp */; };
 		C000E78DFB29D97AE1DF15C7 /* GOS.cpp in Sources */ = {isa = PBXBuildFile; fileRef = EB252B4919926DDEC87C5094 /* GOS.cpp */; };
@@ -161,6 +168,7 @@
 		D46AA19E823359E9EEE53AF5 /* WebReader.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9F4AAC2BFBF4AB967449A0FC /* WebReader.swift */; };
 		D55F1631E6AC3FF3C5F76EEE /* GBitmap.cpp in Sources */ = {isa = PBXBuildFile; fileRef = ACD27E544EC33D5FB182981B /* GBitmap.cpp */; };
 		D7E9888F8644E38A85D879C4 /* GMapAreas.cpp in Sources */ = {isa = PBXBuildFile; fileRef = BA3AA805F8B748CEF8C58BFD /* GMapAreas.cpp */; };
+		D7EA8B90018CD91BFA9D8042 /* RadarKit.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 4C64E1C24BBBDDA545DF94CE /* RadarKit.framework */; };
 		D84074AE85825AD8CF318BF1 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = 174D563DFCDC57EDE71944D4 /* PrivacyInfo.xcprivacy */; };
 		D8B5BC384136DD0D1D20B278 /* DjVuAnno.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 65241A2F71C03035FB0CAB41 /* DjVuAnno.cpp */; };
 		DC4511FF9AB5D1113F3969FF /* GPixmap.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 8E6CEFD7ABD3B9C917CF743B /* GPixmap.cpp */; };
@@ -180,6 +188,7 @@
 		EC8718E1A4FAF9BAE9529693 /* DjVuFileCache.cpp in Sources */ = {isa = PBXBuildFile; fileRef = D3B85C4C48796BD9D8B21FC0 /* DjVuFileCache.cpp */; };
 		EE4B94BF4DBB7B5D57699E52 /* DjVuErrorList.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 055C963485BCAC188F7DB091 /* DjVuErrorList.cpp */; };
 		F5C4656FABDFB6424D9F66F3 /* TextFormats.swift in Sources */ = {isa = PBXBuildFile; fileRef = F750423F34872BF6049B806B /* TextFormats.swift */; };
+		F5ECA908E0F5D573D5EF784D /* RadarKit.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 9B906816CFB362F737DDA701 /* RadarKit.framework */; };
 		F65E83F96511EDFFF046626D /* BSEncodeByteStream.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 4F69514902C3D7685B9FA56D /* BSEncodeByteStream.cpp */; };
 		F770FF61E490807C84284872 /* LibraryStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 962FB85F6BABF1847DF9762B /* LibraryStore.swift */; };
 		FCDFA302D624CB390CB946AB /* DjVuGlobal.cpp in Sources */ = {isa = PBXBuildFile; fileRef = D354FCB5D8B6B184BB8C8CB3 /* DjVuGlobal.cpp */; };
@@ -188,12 +197,26 @@
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
+		57EC642604EBB429815FAB4A /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 14CE79AA976238BC180B154B /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 57CC7735BFD5EF327ADC91A2;
+			remoteInfo = RadarKit_iOS;
+		};
 		5DB0975FF13B1EDA1EC298FD /* PBXContainerItemProxy */ = {
 			isa = PBXContainerItemProxy;
 			containerPortal = 14CE79AA976238BC180B154B /* Project object */;
 			proxyType = 1;
 			remoteGlobalIDString = 2020D11F6D567F76CA3DDA75;
 			remoteInfo = DjVuLibre_iOS;
+		};
+		85AA441AF68AE43FF0976BBD /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 14CE79AA976238BC180B154B /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 6D5CB5F98BC5F86D71FF4818;
+			remoteInfo = RadarKit_macOS;
 		};
 		8EC7F26D8F9D494B3D1775D5 /* PBXContainerItemProxy */ = {
 			isa = PBXContainerItemProxy;
@@ -202,10 +225,54 @@
 			remoteGlobalIDString = 0A9E3999C501D1B7704624C0;
 			remoteInfo = DjVuLibre_macOS;
 		};
+		A4C15DFF887CA08613217D91 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 14CE79AA976238BC180B154B /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 6D5CB5F98BC5F86D71FF4818;
+			remoteInfo = RadarKit_macOS;
+		};
 /* End PBXContainerItemProxy section */
+
+/* Begin PBXCopyFilesBuildPhase section */
+		07E1DACF9980B65978C6C9EA /* Embed Frameworks */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 10;
+			files = (
+				B1048847E71ED05FA1A26C08 /* RadarKit.framework in Embed Frameworks */,
+			);
+			name = "Embed Frameworks";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		2A3C8C5071CEFD87A0DFCDEB /* Embed Frameworks */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 10;
+			files = (
+				2A2757BA6D3EC6970983F418 /* RadarKit.framework in Embed Frameworks */,
+			);
+			name = "Embed Frameworks";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		7DD516F4B1591B2DFA35CE43 /* Embed Frameworks */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 10;
+			files = (
+				14D17A4AEEDB6069AD2E7BFA /* RadarKit.framework in Embed Frameworks */,
+			);
+			name = "Embed Frameworks";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
 		003B90D6A1A82FD1F73A9688 /* WebReaderJS.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WebReaderJS.swift; sourceTree = "<group>"; };
+		012EA297FF7FFC7602987EF0 /* RadarMessage.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RadarMessage.swift; sourceTree = "<group>"; };
 		055C963485BCAC188F7DB091 /* DjVuErrorList.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = DjVuErrorList.cpp; sourceTree = "<group>"; };
 		0779EE0BDC757E898F5FFC89 /* DataPool.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = DataPool.cpp; sourceTree = "<group>"; };
 		0AA84B84C01382DB731E6407 /* ReaderSettings.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReaderSettings.swift; sourceTree = "<group>"; };
@@ -226,12 +293,14 @@
 		20A3A909E777CB99F0D87D44 /* LibArchive.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LibArchive.swift; sourceTree = "<group>"; };
 		288CE8A5F14C0130BB5DA488 /* FB2.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FB2.swift; sourceTree = "<group>"; };
 		29F5B1D41E651B3B4C32F9A3 /* Lukusali-iOS.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = "Lukusali-iOS.app"; sourceTree = BUILT_PRODUCTS_DIR; };
+		2CC7E062FBC1574A9A4D6D07 /* RadarKitTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = RadarKitTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		3153F323B337DBD62240D846 /* ZPCodec.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = ZPCodec.cpp; sourceTree = "<group>"; };
 		36E4522D0ACF02968874481B /* libDjVuLibre.a */ = {isa = PBXFileReference; explicitFileType = archive.ar; includeInIndex = 0; path = libDjVuLibre.a; sourceTree = BUILT_PRODUCTS_DIR; };
 		3AB79569350287443CD19B30 /* libDjVuLibre.a */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = archive.ar; path = libDjVuLibre.a; sourceTree = BUILT_PRODUCTS_DIR; };
 		3B91E932E79C974096D9A54A /* DjVuFile.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = DjVuFile.cpp; sourceTree = "<group>"; };
 		4618DE4B99FE55EF042112C9 /* GException.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = GException.cpp; sourceTree = "<group>"; };
 		47640CD114AEDEF6C53FE640 /* IFFByteStream.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = IFFByteStream.cpp; sourceTree = "<group>"; };
+		4C64E1C24BBBDDA545DF94CE /* RadarKit.framework */ = {isa = PBXFileReference; explicitFileType = wrapper.framework; includeInIndex = 0; path = RadarKit.framework; sourceTree = BUILT_PRODUCTS_DIR; };
 		4F1ED6D4C8FB5747CB45A81B /* RSVPView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RSVPView.swift; sourceTree = "<group>"; };
 		4F69514902C3D7685B9FA56D /* BSEncodeByteStream.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = BSEncodeByteStream.cpp; sourceTree = "<group>"; };
 		50AF2D3504DC7D276B505009 /* DjVuText.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = DjVuText.cpp; sourceTree = "<group>"; };
@@ -260,6 +329,7 @@
 		97A531EA380050DF6F4005D1 /* DjVuMessageLite.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = DjVuMessageLite.cpp; sourceTree = "<group>"; };
 		9A26E08BAE4F815E1415832E /* debug.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = debug.cpp; sourceTree = "<group>"; };
 		9B7262320ED98112FD6B2F5B /* UnicodeByteStream.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = UnicodeByteStream.cpp; sourceTree = "<group>"; };
+		9B906816CFB362F737DDA701 /* RadarKit.framework */ = {isa = PBXFileReference; explicitFileType = wrapper.framework; includeInIndex = 0; path = RadarKit.framework; sourceTree = BUILT_PRODUCTS_DIR; };
 		9F4AAC2BFBF4AB967449A0FC /* WebReader.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WebReader.swift; sourceTree = "<group>"; };
 		AA5DDDEF4AC4F453DED5A022 /* DjVuDocEditor.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = DjVuDocEditor.cpp; sourceTree = "<group>"; };
 		ACD27E544EC33D5FB182981B /* GBitmap.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = GBitmap.cpp; sourceTree = "<group>"; };
@@ -282,6 +352,7 @@
 		DA2C76F3FE7220A18CB7FFB6 /* ReaderSheets.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReaderSheets.swift; sourceTree = "<group>"; };
 		DA31C5415D8898816F20CAF2 /* BSByteStream.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = BSByteStream.cpp; sourceTree = "<group>"; };
 		DCA2A40F21F0C1368358E10D /* XMLParser.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = XMLParser.cpp; sourceTree = "<group>"; };
+		DF46289B3A3BCF7800D1AD34 /* RadarProtocolTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RadarProtocolTests.swift; sourceTree = "<group>"; };
 		DFEBA306AD657AFEC6B691F2 /* DjVuInfo.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = DjVuInfo.cpp; sourceTree = "<group>"; };
 		E6014DCEA989639F2D94B190 /* IW44EncodeCodec.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = IW44EncodeCodec.cpp; sourceTree = "<group>"; };
 		E86DE0647545FA7F9BE87111 /* MOBI.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MOBI.swift; sourceTree = "<group>"; };
@@ -305,6 +376,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				282DD28A6F628A82FA31FBD0 /* libDjVuLibre.a in Frameworks */,
+				F5ECA908E0F5D573D5EF784D /* RadarKit.framework in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -313,6 +385,15 @@
 			buildActionMask = 2147483647;
 			files = (
 				69FDB5397DF152AC2C8C4328 /* libDjVuLibre.a in Frameworks */,
+				08A2863A8740DAB5FCB158D4 /* RadarKit.framework in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		E9D8FE9A269ACD9C6C37684C /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				D7EA8B90018CD91BFA9D8042 /* RadarKit.framework in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -360,6 +441,8 @@
 			isa = PBXGroup;
 			children = (
 				E9929A0A1385A72EEA7AB5FB /* Lukusali */,
+				A03BC29DE8C0034FD697E9F8 /* RadarKit */,
+				E6CEE6DE6BDD43707E907613 /* Tests */,
 				140235760E083384FE1851D5 /* Vendor */,
 				8C314337F316CBFA1DD31B47 /* Products */,
 			);
@@ -452,8 +535,19 @@
 				36E4522D0ACF02968874481B /* libDjVuLibre.a */,
 				29F5B1D41E651B3B4C32F9A3 /* Lukusali-iOS.app */,
 				1A6FE1A808676E97C954FFC9 /* Lukusali-macOS.app */,
+				9B906816CFB362F737DDA701 /* RadarKit.framework */,
+				4C64E1C24BBBDDA545DF94CE /* RadarKit.framework */,
+				2CC7E062FBC1574A9A4D6D07 /* RadarKitTests.xctest */,
 			);
 			name = Products;
+			sourceTree = "<group>";
+		};
+		A03BC29DE8C0034FD697E9F8 /* RadarKit */ = {
+			isa = PBXGroup;
+			children = (
+				012EA297FF7FFC7602987EF0 /* RadarMessage.swift */,
+			);
+			path = RadarKit;
 			sourceTree = "<group>";
 		};
 		A5C5A4F684E0521458AB3F4B /* Services */ = {
@@ -512,6 +606,22 @@
 			path = Formats;
 			sourceTree = "<group>";
 		};
+		CE9B01CF8B73B3B8652BBED7 /* RadarKitTests */ = {
+			isa = PBXGroup;
+			children = (
+				DF46289B3A3BCF7800D1AD34 /* RadarProtocolTests.swift */,
+			);
+			path = RadarKitTests;
+			sourceTree = "<group>";
+		};
+		E6CEE6DE6BDD43707E907613 /* Tests */ = {
+			isa = PBXGroup;
+			children = (
+				CE9B01CF8B73B3B8652BBED7 /* RadarKitTests */,
+			);
+			path = Tests;
+			sourceTree = "<group>";
+		};
 		E9929A0A1385A72EEA7AB5FB /* Lukusali */ = {
 			isa = PBXGroup;
 			children = (
@@ -557,6 +667,26 @@
 			productReference = 36E4522D0ACF02968874481B /* libDjVuLibre.a */;
 			productType = "com.apple.product-type.library.static";
 		};
+		0B5E87A69A7CF37FF7C6DDD7 /* RadarKitTests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 9ABF53DC045D341811E611BF /* Build configuration list for PBXNativeTarget "RadarKitTests" */;
+			buildPhases = (
+				2AD989A491AB586050807D24 /* Sources */,
+				E9D8FE9A269ACD9C6C37684C /* Frameworks */,
+				2A3C8C5071CEFD87A0DFCDEB /* Embed Frameworks */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				F6607166CD33636DADC7CB96 /* PBXTargetDependency */,
+			);
+			name = RadarKitTests;
+			packageProductDependencies = (
+			);
+			productName = RadarKitTests;
+			productReference = 2CC7E062FBC1574A9A4D6D07 /* RadarKitTests.xctest */;
+			productType = "com.apple.product-type.bundle.unit-test";
+		};
 		2020D11F6D567F76CA3DDA75 /* DjVuLibre_iOS */ = {
 			isa = PBXNativeTarget;
 			buildConfigurationList = EB25C522DFD978B0C47977FE /* Build configuration list for PBXNativeTarget "DjVuLibre_iOS" */;
@@ -574,6 +704,40 @@
 			productReference = 3AB79569350287443CD19B30 /* libDjVuLibre.a */;
 			productType = "com.apple.product-type.library.static";
 		};
+		57CC7735BFD5EF327ADC91A2 /* RadarKit_iOS */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 3994A443655B2B0176C26B49 /* Build configuration list for PBXNativeTarget "RadarKit_iOS" */;
+			buildPhases = (
+				8ABF4EAECEB9A082E36E9DCB /* Sources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = RadarKit_iOS;
+			packageProductDependencies = (
+			);
+			productName = RadarKit_iOS;
+			productReference = 9B906816CFB362F737DDA701 /* RadarKit.framework */;
+			productType = "com.apple.product-type.framework";
+		};
+		6D5CB5F98BC5F86D71FF4818 /* RadarKit_macOS */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 72A1D710D6A74354EB77E31D /* Build configuration list for PBXNativeTarget "RadarKit_macOS" */;
+			buildPhases = (
+				89834590E782C400AEBDF1DC /* Sources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = RadarKit_macOS;
+			packageProductDependencies = (
+			);
+			productName = RadarKit_macOS;
+			productReference = 4C64E1C24BBBDDA545DF94CE /* RadarKit.framework */;
+			productType = "com.apple.product-type.framework";
+		};
 		C4DC3B356A22A124A6D8F5D9 /* Lukusali-macOS */ = {
 			isa = PBXNativeTarget;
 			buildConfigurationList = A165B806E2E873024F0ED670 /* Build configuration list for PBXNativeTarget "Lukusali-macOS" */;
@@ -581,11 +745,13 @@
 				B958ECBEC2D249E30FC788B3 /* Sources */,
 				353FE0B31AFDDACAA4D07022 /* Resources */,
 				D0810B9069A95F033728B4F4 /* Frameworks */,
+				7DD516F4B1591B2DFA35CE43 /* Embed Frameworks */,
 			);
 			buildRules = (
 			);
 			dependencies = (
 				98EE433D44F8DBE303BDD7F3 /* PBXTargetDependency */,
+				D7C4F1EAA7EDAEB6A0758617 /* PBXTargetDependency */,
 			);
 			name = "Lukusali-macOS";
 			packageProductDependencies = (
@@ -601,11 +767,13 @@
 				3DA053B649211A4C9BDD3F80 /* Sources */,
 				D4DF2BCE852397B553AEA2D6 /* Resources */,
 				1D93A518AC8585B1A10BCB9B /* Frameworks */,
+				07E1DACF9980B65978C6C9EA /* Embed Frameworks */,
 			);
 			buildRules = (
 			);
 			dependencies = (
 				61D277FAF8CAF27B7C44313A /* PBXTargetDependency */,
+				8D86FCACEFCA33EECAA1CD82 /* PBXTargetDependency */,
 			);
 			name = "Lukusali-iOS";
 			packageProductDependencies = (
@@ -626,7 +794,16 @@
 					0A9E3999C501D1B7704624C0 = {
 						ProvisioningStyle = Automatic;
 					};
+					0B5E87A69A7CF37FF7C6DDD7 = {
+						ProvisioningStyle = Automatic;
+					};
 					2020D11F6D567F76CA3DDA75 = {
+						ProvisioningStyle = Automatic;
+					};
+					57CC7735BFD5EF327ADC91A2 = {
+						ProvisioningStyle = Automatic;
+					};
+					6D5CB5F98BC5F86D71FF4818 = {
 						ProvisioningStyle = Automatic;
 					};
 					C4DC3B356A22A124A6D8F5D9 = {
@@ -653,6 +830,9 @@
 			targets = (
 				2020D11F6D567F76CA3DDA75 /* DjVuLibre_iOS */,
 				0A9E3999C501D1B7704624C0 /* DjVuLibre_macOS */,
+				57CC7735BFD5EF327ADC91A2 /* RadarKit_iOS */,
+				6D5CB5F98BC5F86D71FF4818 /* RadarKit_macOS */,
+				0B5E87A69A7CF37FF7C6DDD7 /* RadarKitTests */,
 				ED601157A9DBF0BB2BFC220B /* Lukusali-iOS */,
 				C4DC3B356A22A124A6D8F5D9 /* Lukusali-macOS */,
 			);
@@ -681,6 +861,14 @@
 /* End PBXResourcesBuildPhase section */
 
 /* Begin PBXSourcesBuildPhase section */
+		2AD989A491AB586050807D24 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				B8382C76A0FAD5E75C6A868F /* RadarProtocolTests.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 		3DA053B649211A4C9BDD3F80 /* Sources */ = {
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
@@ -778,6 +966,22 @@
 				C474101EFDC2A37A824C4FCE /* ddjvuapi.cpp in Sources */,
 				1EFF2B7ED9B991F0C817D733 /* debug.cpp in Sources */,
 				5E736EE3660ACD6AF446347F /* miniexp.cpp in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		89834590E782C400AEBDF1DC /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				113326C524EB4E7B8D762783 /* RadarMessage.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		8ABF4EAECEB9A082E36E9DCB /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				5BBE89A6EEA2EAC6665B521B /* RadarMessage.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -889,10 +1093,25 @@
 			target = 2020D11F6D567F76CA3DDA75 /* DjVuLibre_iOS */;
 			targetProxy = 5DB0975FF13B1EDA1EC298FD /* PBXContainerItemProxy */;
 		};
+		8D86FCACEFCA33EECAA1CD82 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 57CC7735BFD5EF327ADC91A2 /* RadarKit_iOS */;
+			targetProxy = 57EC642604EBB429815FAB4A /* PBXContainerItemProxy */;
+		};
 		98EE433D44F8DBE303BDD7F3 /* PBXTargetDependency */ = {
 			isa = PBXTargetDependency;
 			target = 0A9E3999C501D1B7704624C0 /* DjVuLibre_macOS */;
 			targetProxy = 8EC7F26D8F9D494B3D1775D5 /* PBXContainerItemProxy */;
+		};
+		D7C4F1EAA7EDAEB6A0758617 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 6D5CB5F98BC5F86D71FF4818 /* RadarKit_macOS */;
+			targetProxy = A4C15DFF887CA08613217D91 /* PBXContainerItemProxy */;
+		};
+		F6607166CD33636DADC7CB96 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 6D5CB5F98BC5F86D71FF4818 /* RadarKit_macOS */;
+			targetProxy = 85AA441AF68AE43FF0976BBD /* PBXContainerItemProxy */;
 		};
 /* End PBXTargetDependency section */
 
@@ -921,6 +1140,31 @@
 				TARGETED_DEVICE_FAMILY = "1,2";
 			};
 			name = Debug;
+		};
+		0C03D8693A6392DC1A812DA8 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_IDENTITY = "";
+				CURRENT_PROJECT_VERSION = 1;
+				DEFINES_MODULE = YES;
+				DYLIB_COMPATIBILITY_VERSION = 1;
+				DYLIB_CURRENT_VERSION = 1;
+				DYLIB_INSTALL_NAME_BASE = "@rpath";
+				GENERATE_INFOPLIST_FILE = YES;
+				INSTALL_PATH = "$(LOCAL_LIBRARY_DIR)/Frameworks";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = app.lukusali.RadarKit;
+				PRODUCT_NAME = RadarKit;
+				SDKROOT = iphoneos;
+				SKIP_INSTALL = YES;
+				SWIFT_DEFAULT_ACTOR_ISOLATION = nonisolated;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				VERSIONING_SYSTEM = "apple-generic";
+			};
+			name = Release;
 		};
 		1396CE4E2513B284E4134C56 /* Debug */ = {
 			isa = XCBuildConfiguration;
@@ -1068,6 +1312,56 @@
 			};
 			name = Debug;
 		};
+		5B955C61177FC4215018C12B /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_IDENTITY = "";
+				COMBINE_HIDPI_IMAGES = YES;
+				CURRENT_PROJECT_VERSION = 1;
+				DEFINES_MODULE = YES;
+				DYLIB_COMPATIBILITY_VERSION = 1;
+				DYLIB_CURRENT_VERSION = 1;
+				DYLIB_INSTALL_NAME_BASE = "@rpath";
+				GENERATE_INFOPLIST_FILE = YES;
+				INSTALL_PATH = "$(LOCAL_LIBRARY_DIR)/Frameworks";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = app.lukusali.RadarKit;
+				PRODUCT_NAME = RadarKit;
+				SDKROOT = macosx;
+				SKIP_INSTALL = YES;
+				SWIFT_DEFAULT_ACTOR_ISOLATION = nonisolated;
+				VERSIONING_SYSTEM = "apple-generic";
+			};
+			name = Debug;
+		};
+		6A890DFB65E6061A3DA2F328 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_IDENTITY = "";
+				CURRENT_PROJECT_VERSION = 1;
+				DEFINES_MODULE = YES;
+				DYLIB_COMPATIBILITY_VERSION = 1;
+				DYLIB_CURRENT_VERSION = 1;
+				DYLIB_INSTALL_NAME_BASE = "@rpath";
+				GENERATE_INFOPLIST_FILE = YES;
+				INSTALL_PATH = "$(LOCAL_LIBRARY_DIR)/Frameworks";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = app.lukusali.RadarKit;
+				PRODUCT_NAME = RadarKit;
+				SDKROOT = iphoneos;
+				SKIP_INSTALL = YES;
+				SWIFT_DEFAULT_ACTOR_ISOLATION = nonisolated;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				VERSIONING_SYSTEM = "apple-generic";
+			};
+			name = Debug;
+		};
 		6B5BAAFC4E28DDE49E747547 /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
@@ -1118,6 +1412,48 @@
 			};
 			name = Release;
 		};
+		8AAF324AEC196B89DD834C5A /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_IDENTITY = "";
+				COMBINE_HIDPI_IMAGES = YES;
+				CURRENT_PROJECT_VERSION = 1;
+				DEFINES_MODULE = YES;
+				DYLIB_COMPATIBILITY_VERSION = 1;
+				DYLIB_CURRENT_VERSION = 1;
+				DYLIB_INSTALL_NAME_BASE = "@rpath";
+				GENERATE_INFOPLIST_FILE = YES;
+				INSTALL_PATH = "$(LOCAL_LIBRARY_DIR)/Frameworks";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = app.lukusali.RadarKit;
+				PRODUCT_NAME = RadarKit;
+				SDKROOT = macosx;
+				SKIP_INSTALL = YES;
+				SWIFT_DEFAULT_ACTOR_ISOLATION = nonisolated;
+				VERSIONING_SYSTEM = "apple-generic";
+			};
+			name = Release;
+		};
+		97BCD50863C4BF640E77D2DD /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				COMBINE_HIDPI_IMAGES = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+					"@loader_path/../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = app.lukusali.RadarKitTests;
+				SDKROOT = macosx;
+				SWIFT_DEFAULT_ACTOR_ISOLATION = nonisolated;
+			};
+			name = Release;
+		};
 		C85BFCD1B8B0EA94FBD67059 /* Release */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
@@ -1144,6 +1480,23 @@
 				SWIFT_DEFAULT_ACTOR_ISOLATION = nonisolated;
 			};
 			name = Release;
+		};
+		D1D0E9109FE61BCBE162CC20 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				COMBINE_HIDPI_IMAGES = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+					"@loader_path/../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = app.lukusali.RadarKitTests;
+				SDKROOT = macosx;
+				SWIFT_DEFAULT_ACTOR_ISOLATION = nonisolated;
+			};
+			name = Debug;
 		};
 		F637DD6E55AD995CCBCEA0A9 /* Debug */ = {
 			isa = XCBuildConfiguration;
@@ -1263,11 +1616,38 @@
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Debug;
 		};
+		3994A443655B2B0176C26B49 /* Build configuration list for PBXNativeTarget "RadarKit_iOS" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				6A890DFB65E6061A3DA2F328 /* Debug */,
+				0C03D8693A6392DC1A812DA8 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
 		6406A61808A355951DADCD16 /* Build configuration list for PBXNativeTarget "Lukusali-iOS" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
 				044FAADA7D83C8BD5F02A8A1 /* Debug */,
 				F759720DA15493DE9967FB39 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		72A1D710D6A74354EB77E31D /* Build configuration list for PBXNativeTarget "RadarKit_macOS" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				5B955C61177FC4215018C12B /* Debug */,
+				8AAF324AEC196B89DD834C5A /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		9ABF53DC045D341811E611BF /* Build configuration list for PBXNativeTarget "RadarKitTests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				D1D0E9109FE61BCBE162CC20 /* Debug */,
+				97BCD50863C4BF640E77D2DD /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Debug;
