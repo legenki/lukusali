@@ -33,6 +33,7 @@
 		17C91433AF5CFC46ADD1F107 /* Platform.swift in Sources */ = {isa = PBXBuildFile; fileRef = F9192D828F94C192C2E8C0B9 /* Platform.swift */; };
 		185B9736FEFB97DF305E0099 /* DjVuPalette.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 619651E414F6B1C867BF8A1A /* DjVuPalette.cpp */; };
 		18D51D3A3673847F9237DC20 /* UnicodeByteStream.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 9B7262320ED98112FD6B2F5B /* UnicodeByteStream.cpp */; };
+		1C813895D01687C49340CE0F /* NWTransportTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 487FAAA861A369DF0B8F8FB7 /* NWTransportTests.swift */; };
 		1D3CB6616A3DE0E8F8AFF1C6 /* DjVmDir.cpp in Sources */ = {isa = PBXBuildFile; fileRef = BE66BE9F725A9A0635948A73 /* DjVmDir.cpp */; };
 		1EFF2B7ED9B991F0C817D733 /* debug.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 9A26E08BAE4F815E1415832E /* debug.cpp */; };
 		21463E85A8E711847F2EFCB5 /* DjVmDoc.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 5AF7F90C62C65CB1B32E345D /* DjVmDoc.cpp */; };
@@ -65,6 +66,7 @@
 		3E6525167E0D2EE17D8B7CE5 /* Handshake.swift in Sources */ = {isa = PBXBuildFile; fileRef = BC11AEDC9775500A79FAE8EA /* Handshake.swift */; };
 		41204F53E606B2938DEA9E84 /* DjVuImage.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 9208B8CF1898FCB91462A318 /* DjVuImage.cpp */; };
 		42BD0E4BFCEDFB7C976EB576 /* IFFByteStream.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 47640CD114AEDEF6C53FE640 /* IFFByteStream.cpp */; };
+		433CEFA99870A8787AD415CB /* NWTransport.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6BFD17D183C267764BD19303 /* NWTransport.swift */; };
 		44A372C74E52AA15BCE8F109 /* WebReaderJS.swift in Sources */ = {isa = PBXBuildFile; fileRef = 003B90D6A1A82FD1F73A9688 /* WebReaderJS.swift */; };
 		45F8E67C30AEEC91DFAA6B75 /* Speech.swift in Sources */ = {isa = PBXBuildFile; fileRef = C36CF8F2D651B6EC546562B0 /* Speech.swift */; };
 		46795D754783DD6B01905F17 /* DjVuAnno.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 65241A2F71C03035FB0CAB41 /* DjVuAnno.cpp */; };
@@ -176,6 +178,7 @@
 		CB79DF786EEE812728054EF0 /* ddjvuapi.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 1D1FD3D5334808CF6E71A8CB /* ddjvuapi.cpp */; };
 		CBCD136F983EC3133E4DD6F2 /* Arrays.cpp in Sources */ = {isa = PBXBuildFile; fileRef = BC658A97509C06B829F0E69E /* Arrays.cpp */; };
 		CD47767C5F83C590D0E5B9A0 /* debug.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 9A26E08BAE4F815E1415832E /* debug.cpp */; };
+		CEBC7F39A213C264B3C5C9A8 /* NWTransport.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6BFD17D183C267764BD19303 /* NWTransport.swift */; };
 		D00C9B2D43920A2B4A23E85F /* TestSupport.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9EF5225B88ACE7C1B5072664 /* TestSupport.swift */; };
 		D171AF00240E8A4A6EA37BD7 /* GContainer.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 7E988206366DEAA308AB87CF /* GContainer.cpp */; };
 		D21B91327E165CD0FEE5B6AF /* LibraryViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1BE68DD105C6073E3E9E0065 /* LibraryViews.swift */; };
@@ -321,6 +324,7 @@
 		3B91E932E79C974096D9A54A /* DjVuFile.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = DjVuFile.cpp; sourceTree = "<group>"; };
 		4618DE4B99FE55EF042112C9 /* GException.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = GException.cpp; sourceTree = "<group>"; };
 		47640CD114AEDEF6C53FE640 /* IFFByteStream.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = IFFByteStream.cpp; sourceTree = "<group>"; };
+		487FAAA861A369DF0B8F8FB7 /* NWTransportTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NWTransportTests.swift; sourceTree = "<group>"; };
 		4C64E1C24BBBDDA545DF94CE /* RadarKit.framework */ = {isa = PBXFileReference; explicitFileType = wrapper.framework; includeInIndex = 0; path = RadarKit.framework; sourceTree = BUILT_PRODUCTS_DIR; };
 		4F1ED6D4C8FB5747CB45A81B /* RSVPView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RSVPView.swift; sourceTree = "<group>"; };
 		4F69514902C3D7685B9FA56D /* BSEncodeByteStream.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = BSEncodeByteStream.cpp; sourceTree = "<group>"; };
@@ -339,6 +343,7 @@
 		6928C7F8BA897C54A6466650 /* GSmartPointer.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = GSmartPointer.cpp; sourceTree = "<group>"; };
 		6A0E5F7AA879514D8E29960A /* ReaderEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReaderEngine.swift; sourceTree = "<group>"; };
 		6BA31FCC6ED3CCCEE88D92A0 /* ByteStream.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = ByteStream.cpp; sourceTree = "<group>"; };
+		6BFD17D183C267764BD19303 /* NWTransport.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NWTransport.swift; sourceTree = "<group>"; };
 		708E0ADB9AA87645FA81EA88 /* XMLTree.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = XMLTree.swift; sourceTree = "<group>"; };
 		78BCDE114101E58A62EE3093 /* ComicReader.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ComicReader.swift; sourceTree = "<group>"; };
 		7E988206366DEAA308AB87CF /* GContainer.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = GContainer.cpp; sourceTree = "<group>"; };
@@ -575,6 +580,7 @@
 			children = (
 				5FB90107D99396CB825832F8 /* Crypto.swift */,
 				BC11AEDC9775500A79FAE8EA /* Handshake.swift */,
+				6BFD17D183C267764BD19303 /* NWTransport.swift */,
 				0653537FFFCEC14F9F4F4ED4 /* PairingFlow.swift */,
 				012EA297FF7FFC7602987EF0 /* RadarMessage.swift */,
 				15167B72316A514E65CD835C /* SecureSession.swift */,
@@ -645,6 +651,7 @@
 			children = (
 				2A927F43FE133185BD3181B2 /* CryptoTests.swift */,
 				E7DA944A25079FCD9F8F281B /* HandshakeTests.swift */,
+				487FAAA861A369DF0B8F8FB7 /* NWTransportTests.swift */,
 				522229310C8BC571FC20CF37 /* PairingFlowTests.swift */,
 				DF46289B3A3BCF7800D1AD34 /* RadarProtocolTests.swift */,
 				EB315CEEB243DE2654C56973 /* ServerClientTests.swift */,
@@ -906,6 +913,7 @@
 			files = (
 				5FF707971ABA6ED9037EDEA6 /* CryptoTests.swift in Sources */,
 				492D44C6DAF5502B79AA8C68 /* HandshakeTests.swift in Sources */,
+				1C813895D01687C49340CE0F /* NWTransportTests.swift in Sources */,
 				55CCFC4FAB5E191F1E7E1CE3 /* PairingFlowTests.swift in Sources */,
 				B8382C76A0FAD5E75C6A868F /* RadarProtocolTests.swift in Sources */,
 				C0814624185BD086DA4DD561 /* ServerClientTests.swift in Sources */,
@@ -1019,6 +1027,7 @@
 			files = (
 				3317B0D8DB44A0AA94813CDA /* Crypto.swift in Sources */,
 				9000A4BF62BF1CCBD57DA2B8 /* Handshake.swift in Sources */,
+				CEBC7F39A213C264B3C5C9A8 /* NWTransport.swift in Sources */,
 				3C187995F720DC477FD5EE29 /* PairingFlow.swift in Sources */,
 				113326C524EB4E7B8D762783 /* RadarMessage.swift in Sources */,
 				16984D1B743B9E5BCBC950AE /* SecureSession.swift in Sources */,
@@ -1033,6 +1042,7 @@
 			files = (
 				4B633E10AD6A0062A508C53A /* Crypto.swift in Sources */,
 				3E6525167E0D2EE17D8B7CE5 /* Handshake.swift in Sources */,
+				433CEFA99870A8787AD415CB /* NWTransport.swift in Sources */,
 				C5F616A57042F5B9623D52BE /* PairingFlow.swift in Sources */,
 				5BBE89A6EEA2EAC6665B521B /* RadarMessage.swift in Sources */,
 				289BE580B5A4251B37F5CC5C /* SecureSession.swift in Sources */,
