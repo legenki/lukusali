@@ -23,29 +23,43 @@ nonisolated struct KeychainLinkedDeviceStore: LinkedDeviceStore {
     }
 
     func all() -> [LinkedDevice] {
+        ((try? load()) ?? []).sorted { $0.name < $1.name }
+    }
+
+    /// Returns [] only when nothing is stored; any other failure throws so callers never overwrite a real list.
+    private func load() throws -> [LinkedDevice] {
         var request = query
         request[kSecReturnData as String] = true
         request[kSecMatchLimit as String] = kSecMatchLimitOne
         var result: CFTypeRef?
-        guard SecItemCopyMatching(request as CFDictionary, &result) == errSecSuccess, let data = result as? Data else { return [] }
-        return ((try? JSONDecoder().decode([LinkedDevice].self, from: data)) ?? []).sorted { $0.name < $1.name }
+        let status = SecItemCopyMatching(request as CFDictionary, &result)
+        if status == errSecItemNotFound { return [] }
+        guard status == errSecSuccess, let data = result as? Data else { throw KeychainError(status: status) }
+        return try JSONDecoder().decode([LinkedDevice].self, from: data)
     }
 
     func save(_ device: LinkedDevice) throws {
-        var devices = all().filter { $0.id != device.id }
+        var devices = try load().filter { $0.id != device.id }
         devices.append(device)
         try write(devices)
     }
 
     func remove(id: String) throws {
-        try write(all().filter { $0.id != id })
+        try write(try load().filter { $0.id != id })
     }
 
     private func write(_ devices: [LinkedDevice]) throws {
-        SecItemDelete(query as CFDictionary)
-        guard !devices.isEmpty else { return }
+        guard !devices.isEmpty else {
+            let status = SecItemDelete(query as CFDictionary)
+            guard status == errSecSuccess || status == errSecItemNotFound else { throw KeychainError(status: status) }
+            return
+        }
+        let data = try JSONEncoder().encode(devices)
+        let updateStatus = SecItemUpdate(query as CFDictionary, [kSecValueData as String: data] as CFDictionary)
+        if updateStatus == errSecSuccess { return }
+        guard updateStatus == errSecItemNotFound else { throw KeychainError(status: updateStatus) }
         var item = query
-        item[kSecValueData as String] = try JSONEncoder().encode(devices)
+        item[kSecValueData as String] = data
         item[kSecAttrAccessible as String] = kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly
         item[kSecAttrSynchronizable as String] = false
         let status = SecItemAdd(item as CFDictionary, nil)

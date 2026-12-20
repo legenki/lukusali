@@ -28,7 +28,10 @@ nonisolated final class LibraryRadarProvider: RadarLibraryProvider {
 extension LibraryStore {
     func radarBooks() -> [RemoteBook] {
         let books = (try? context.fetch(FetchDescriptor<Book>(sortBy: [SortDescriptor(\.title)]))) ?? []
-        return books.compactMap { url(for: $0) == nil ? nil : RemoteBook(book: $0) }
+        return books.compactMap { book in
+            guard let url = url(for: book), FileManager.default.fileExists(atPath: url.path) else { return nil }
+            return RemoteBook(book: book)
+        }
     }
 
     func radarBook(id: String) -> Book? {
@@ -39,9 +42,15 @@ extension LibraryStore {
     func indexContentHashes() async {
         let missing = FetchDescriptor<Book>(predicate: #Predicate { $0.contentHash == nil })
         guard let books = try? context.fetch(missing), !books.isEmpty else { return }
-        for (index, book) in books.enumerated() {
-            guard let url = url(for: book) else { continue }
-            book.contentHash = await Task.detached(priority: .utility) { try? FileHasher.sha256(of: url) }.value
+        let pending: [(uid: UUID, url: URL)] = books.compactMap { book in
+            guard let url = url(for: book), FileManager.default.fileExists(atPath: url.path) else { return nil }
+            return (book.uid, url)
+        }
+        for (index, item) in pending.enumerated() {
+            let url = item.url
+            let hash = await Task.detached(priority: .utility) { try? FileHasher.sha256(of: url) }.value
+            // The book may have been deleted or updated while hashing.
+            if let book = book(uid: item.uid), book.contentHash == nil { book.contentHash = hash }
             if index % 20 == 19 { try? context.save() }
         }
         try? context.save()
