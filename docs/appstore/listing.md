@@ -129,7 +129,7 @@ Lukusali is an ebook reader. It ships with no books; to try it, open Catalogs �
 
 - iPhone 6.9" (1320 × 2868): `docs/appstore/iphone/`
 - iPad 13" (2752 × 2064): `docs/appstore/ipad/`
-- Mac (2880 × 1800, 2560 × 1600, 1440 × 900 or 1280 × 800): still to be taken
+- Mac, 1440 × 900: `docs/appstore/mac/` (library, reading, appearance, night theme, catalogs)
 
 ## Release steps
 
