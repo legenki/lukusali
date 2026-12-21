@@ -329,6 +329,9 @@ struct DeviceLibraryView: View {
         let session: SecureSession
         do {
             session = try await PeerService.shared.openSession(to: peerID)
+        } catch RadarError.notLinked {
+            loadError = String(localized: "\(name) no longer has a link to this device. Unlink \(name) here in Settings, then link the two devices again.")
+            return
         } catch {
             loadError = Self.unreachableMessage(name)
             return

@@ -9,7 +9,96 @@ actor CodeLog {
     func add(_ code: String) { codes.append(code) }
 }
 
+/// Stands in for a device's Keychain during linking: records saves and undos, and can be told to fail saving.
+actor LinkBook {
+    let failsToSave: Bool
+    private(set) var saved: [String] = []
+    private(set) var undone: [String] = []
+    init(failsToSave: Bool = false) { self.failsToSave = failsToSave }
+    func save(_ device: LinkedDevice) throws {
+        if failsToSave { throw RadarError.peer(.failed, "keychain") }
+        saved.append(device.id)
+    }
+    func undo(_ device: LinkedDevice) { undone.append(device.id) }
+    var kept: [String] { saved.filter { !undone.contains($0) } }
+}
+
 struct PairingFlowTests {
+    /// Links with both people confirming; each side stores the link in its own book.
+    func link(hostBook: LinkBook, joinerBook: LinkBook) async
+        -> (host: Result<LinkedDevice, Error>, joiner: Result<LinkedDevice, Error>) {
+        let (hostEnd, joinerEnd) = await MemoryTransport.pair()
+        async let host = capture {
+            guard case .pairHello(let joiner, let commitment) = try await hostEnd.receiveMessage() else {
+                throw RadarError.protocolViolation
+            }
+            return try await PairingFlow.host(over: hostEnd, me: macInfo, joiner: joiner, commitment: commitment,
+                                              save: { try await hostBook.save($0) },
+                                              undo: { await hostBook.undo($0) }) { _, _ in true }
+        }
+        async let joiner = capture {
+            try await PairingFlow.join(over: joinerEnd, me: phoneInfo,
+                                       save: { try await joinerBook.save($0) },
+                                       undo: { await joinerBook.undo($0) }) { _, _ in true }
+        }
+        return await (host, joiner)
+    }
+
+    @Test(.timeLimit(.minutes(1))) func bothSidesKeepTheLinkWhenBothSave() async throws {
+        let hostBook = LinkBook(), joinerBook = LinkBook()
+        let result = await link(hostBook: hostBook, joinerBook: joinerBook)
+        _ = try result.host.get()
+        _ = try result.joiner.get()
+        #expect(await hostBook.kept == ["phone"])
+        #expect(await joinerBook.kept == ["mac"])
+    }
+
+    @Test(.timeLimit(.minutes(1))) func hostThatCannotSaveLeavesNoLinkOnTheJoiner() async {
+        let hostBook = LinkBook(failsToSave: true), joinerBook = LinkBook()
+        let result = await link(hostBook: hostBook, joinerBook: joinerBook)
+        #expect(result.host.error as? RadarError == .peer(.failed, "keychain"))
+        #expect(result.joiner.error as? RadarError == .peer(.failed, ""))
+        #expect(await hostBook.kept.isEmpty)
+        #expect(await joinerBook.kept.isEmpty)
+    }
+
+    @Test(.timeLimit(.minutes(1))) func joinerThatCannotSaveLeavesNoLinkOnTheHost() async {
+        let hostBook = LinkBook(), joinerBook = LinkBook(failsToSave: true)
+        let result = await link(hostBook: hostBook, joinerBook: joinerBook)
+        #expect(result.host.error as? RadarError == .peer(.failed, ""))
+        #expect(await hostBook.kept.isEmpty)
+        #expect(await joinerBook.kept.isEmpty)
+    }
+
+    @Test(.timeLimit(.minutes(1))) func hangingUpBeforePairSavedUndoesTheLink() async throws {
+        let (hostEnd, joinerEnd) = await MemoryTransport.pair()
+        let joinerBook = LinkBook()
+        async let joiner = capture {
+            try await PairingFlow.join(over: joinerEnd, me: phoneInfo,
+                                       save: { try await joinerBook.save($0) },
+                                       undo: { await joinerBook.undo($0) }) { _, _ in true }
+        }
+        // A host that confirms honestly, then hangs up instead of saving.
+        guard case .pairHello(_, let commitment) = try await hostEnd.receiveMessage() else { Issue.record("expected pairHello"); return }
+        let hostKey = Curve25519.KeyAgreement.PrivateKey()
+        let hostNonce = Pairing.randomNonce()
+        try await hostEnd.send(.pairKey(device: macInfo, publicKey: hostKey.publicKey.rawRepresentation, nonce: hostNonce))
+        guard case .pairReveal(let joinerKey, let joinerNonce) = try await hostEnd.receiveMessage(),
+              Pairing.commitment(publicKey: joinerKey, nonce: joinerNonce) == commitment else {
+            Issue.record("expected a matching pairReveal"); return
+        }
+        let key = try Pairing.sharedKey(privateKey: hostKey, peerPublicKey: joinerKey,
+                                        initiatorNonce: hostNonce, joinerNonce: joinerNonce)
+        try await hostEnd.send(.pairConfirm(proof: Pairing.proof(key: key, deviceID: macInfo.id)))
+        guard case .pairConfirm = try await hostEnd.receiveMessage() else { Issue.record("expected pairConfirm"); return }
+        guard case .pairSaved = try await hostEnd.receiveMessage() else { Issue.record("expected pairSaved"); return }
+        await hostEnd.close()
+        #expect(await joiner.error as? RadarError == .cancelled)
+        #expect(await joinerBook.saved == ["mac"])
+        #expect(await joinerBook.kept.isEmpty)
+    }
+
+
     /// Runs the host on one end and the joiner on the other; each side answers its code with the given choice.
     func link(hostAccepts: Bool, joinerAccepts: Bool) async
         -> (host: Result<LinkedDevice, Error>, joiner: Result<LinkedDevice, Error>, codes: [String]) {

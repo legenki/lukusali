@@ -51,6 +51,8 @@ public struct RemoteBook: Codable, Equatable, Sendable, Identifiable {
 
 public enum RadarErrorCode: String, Codable, Sendable {
     case notFound, busy, badRequest, failed
+    /// Sent before hanging up on a greeting from a device this one has no link for.
+    case notLinked
 }
 
 public enum RadarMessage: Codable, Equatable, Sendable {
@@ -60,6 +62,8 @@ public enum RadarMessage: Codable, Equatable, Sendable {
     case pairReveal(publicKey: Data, nonce: Data)
     case pairConfirm(proof: Data)
     case pairCancel
+    /// The link is stored on the sending side. Each side keeps the link only once the other has said so too.
+    case pairSaved
     // Greeting of a linked device, unencrypted.
     case hello(device: DeviceInfo, nonce: Data)
     // Everything below travels encrypted.

@@ -36,7 +36,8 @@ struct HandshakeTests {
         let result = await connect(macKnows: nil,
                                    phoneKnows: LinkedDevice(id: "mac", name: "MacBook", key: SymmetricKey(size: .bits256)))
         #expect(result.server.error as? RadarError == .unknownPeer)
-        #expect(result.client.error as? RadarError == .closed)
+        // The Mac says why before hanging up, so the phone can tell the person to link again.
+        #expect(result.client.error as? RadarError == .notLinked)
     }
 
     @Test(.timeLimit(.minutes(1))) func deviceWithTheWrongKeyCannotRead() async throws {

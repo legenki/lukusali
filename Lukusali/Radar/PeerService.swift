@@ -346,7 +346,9 @@ final class PeerService {
         armDeadline(for: attempt, after: .seconds(30))
         let me = me
         let flow = Task {
-            try await PairingFlow.host(over: transport, me: me, joiner: joiner, commitment: commitment) { code, peer in
+            try await PairingFlow.host(over: transport, me: me, joiner: joiner, commitment: commitment,
+                                       save: { device in try await self.saveHostedLink(device, attempt: attempt) },
+                                       undo: { device in await self.forgetLink(device.id) }) { code, peer in
                 await self.hostReachedPrompt(attempt)
                 return await self.confirm(code: code, peerName: peer.name, onlyWhileLinking: true)
             }
@@ -364,21 +366,35 @@ final class PeerService {
             throw error
         }
         await transport.close()
-        guard hosting === attempt else { throw RadarError.cancelled }
+        guard hosting === attempt else {
+            // Ended here after both sides saved: do not keep a link the person no longer expects.
+            forgetLink(device.id)
+            throw RadarError.cancelled
+        }
         hosting = nil
         awaitingPeerConfirmation = false
-        do {
-            try store.save(device)
-        } catch {
-            linkResult = .failed(Self.failureMessage(error, peerName: device.name))
-            throw error
-        }
         linkResult = .linked(device.name)
         didLink()
         stopLinking()
     }
 
+    /// Stores a link the person confirmed here, unless the attempt was ended meanwhile.
+    private func saveHostedLink(_ device: LinkedDevice, attempt: HostingAttempt) throws {
+        guard hosting === attempt else { throw RadarError.cancelled }
+        try store.save(device)
+        linked = store.all()
+    }
+
+    /// Takes back a link stored during linking when the other device could not store its side.
+    private func forgetLink(_ id: String) {
+        try? store.remove(id: id)
+        linked = store.all()
+    }
+
     static func failureMessage(_ error: any Error, peerName: String) -> String {
+        if case RadarError.peer(.failed, _) = error {
+            return String(localized: "\(peerName) could not save the link. Check the message there and try again.")
+        }
         if let keychain = error as? KeychainError, keychain.status == errSecMissingEntitlement {
             return String(localized: "This build can't store link keys because it isn't signed with a development team.")
         }
@@ -642,15 +658,21 @@ final class PeerService {
             await transport.close()
             throw error
         }
-        let device = try await PairingFlow.join(over: transport, me: me) { code, host in
+        _ = try await PairingFlow.join(over: transport, me: me,
+                                       save: { device in try await self.saveJoinedLink(device) },
+                                       undo: { device in await self.forgetLink(device.id) }) { code, host in
             watchdog.cancel()
             return await self.confirm(code: code, peerName: host.name)
         }
         await transport.close()
-        // Cancelled after Codes Match while the other device was confirming: do not keep the link.
+        didLink()
+    }
+
+    /// Stores a link this device joined, unless the person cancelled after Codes Match.
+    private func saveJoinedLink(_ device: LinkedDevice) throws {
         try Task.checkCancellation()
         try store.save(device)
-        didLink()
+        linked = store.all()
     }
 
     /// Forgets a device and hangs up on any session it has open with this one.
