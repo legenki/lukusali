@@ -51,7 +51,7 @@ nonisolated enum LibraryShelf: String, CaseIterable, Identifiable, Sendable {
     }
 
     /// Opened books by `lastOpenedAt`, newest first; then never-opened books by `addedAt`, newest first.
-    private static func openedFirst<B: ShelfBook>(_ a: B, _ b: B) -> Bool {
+    static func openedFirst<B: ShelfBook>(_ a: B, _ b: B) -> Bool {
         switch (a.lastOpenedAt, b.lastOpenedAt) {
         case let (x?, y?): x > y
         case (.some, nil): true

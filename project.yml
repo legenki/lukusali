@@ -71,6 +71,7 @@ targets:
       # Pure library logic, tested here because the hosted app tests touch the real library.
       - path: Lukusali/Library/LibraryShelf.swift
       - path: Lukusali/Reader/PageCleanupMath.swift
+      - path: Lukusali/Radar/DevicePreview.swift
     dependencies:
       - target: RadarKit_macOS
     settings:

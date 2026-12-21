@@ -27,8 +27,8 @@ nonisolated final class LibraryRadarProvider: RadarLibraryProvider {
 
 extension LibraryStore {
     func radarBooks() -> [RemoteBook] {
-        let books = (try? context.fetch(FetchDescriptor<Book>(sortBy: [SortDescriptor(\.title)]))) ?? []
-        return books.compactMap { book in
+        let books = (try? context.fetch(FetchDescriptor<Book>())) ?? []
+        return books.sorted(by: LibraryShelf.openedFirst).compactMap { book in
             guard let url = url(for: book), FileManager.default.fileExists(atPath: url.path) else { return nil }
             return RemoteBook(book: book)
         }
