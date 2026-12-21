@@ -2,7 +2,7 @@ import SwiftUI
 import SwiftData
 
 enum AppTab: String, Hashable {
-    case library, recent, favorites, bookmarks, folders, catalogs, settings, search
+    case library, recent, favorites, bookmarks, folders, catalogs, devices, settings, search
 }
 
 struct RootView: View {
@@ -12,6 +12,7 @@ struct RootView: View {
     @State private var customization = TabViewCustomization()
     @Environment(\.openWindow) private var openWindow
     @Environment(\.horizontalSizeClass) private var sizeClass
+    @Environment(\.scenePhase) private var scenePhase
 
     /// On iPhone the tab bar keeps five items; extra sections live in Library and Settings.
     private var isCompact: Bool {
@@ -60,6 +61,13 @@ struct RootView: View {
                     NavigationStack { CatalogsView() }
                 }
                 .customizationID("catalogs")
+
+                if !isCompact {
+                    Tab("Devices", systemImage: "laptopcomputer.and.iphone", value: AppTab.devices) {
+                        NavigationStack { DevicesView() }
+                    }
+                    .customizationID("devices")
+                }
             }
 
             #if os(iOS)
@@ -77,6 +85,13 @@ struct RootView: View {
         }
         .tabViewStyle(.sidebarAdaptable)
         .tabViewCustomization($customization)
+        .task {
+            PeerService.shared.startIfLinked()
+            await library.indexContentHashes()
+        }
+        .onChange(of: scenePhase) { _, phase in
+            if phase == .active { PeerService.shared.refresh() }
+        }
         #if os(iOS)
         .tabBarMinimizeBehavior(.onScrollDown)
         .fullScreenCover(item: Bindable(router).presented) { request in

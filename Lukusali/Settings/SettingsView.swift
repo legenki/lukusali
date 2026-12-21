@@ -1,4 +1,5 @@
 import SwiftUI
+import RadarKit
 import SwiftData
 import UniformTypeIdentifiers
 
@@ -28,6 +29,7 @@ struct SettingsView: View {
     @State private var backup: BackupDocument?
     @State private var message: String?
     @State private var confirmReset = false
+    @State private var radar = PeerService.shared
 
     var body: some View {
         Form {
@@ -59,12 +61,23 @@ struct SettingsView: View {
             Section("Library") {
                 NavigationLink { FoldersView() } label: { Label("Folders", systemImage: "folder") }
                 NavigationLink { CatalogsView() } label: { Label("Catalogs", systemImage: "globe") }
+                NavigationLink { DevicesView() } label: { Label("Devices", systemImage: "laptopcomputer.and.iphone") }
                 Button { Task { await library.scanAll() } } label: { Label("Rescan Library", systemImage: "arrow.clockwise") }
                     .disabled(library.isScanning)
                 Button { library.clearCaches(); message = String(localized: "Cache cleared.") } label: {
                     Label("Clear Rendering Cache", systemImage: "trash")
                 }
                 LabeledContent("Books", value: "\(books.count)")
+            }
+            Section("Linked Devices") {
+                if radar.linked.isEmpty {
+                    Text("None").foregroundStyle(.secondary)
+                }
+                ForEach(radar.linked) { link in
+                    LabeledContent(link.name) {
+                        Button("Unlink", role: .destructive) { radar.unlink(link.id) }
+                    }
+                }
             }
             Section("Backup") {
                 Button { makeBackup() } label: { Label("Export Settings…", systemImage: "square.and.arrow.up") }

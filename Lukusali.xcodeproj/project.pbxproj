@@ -34,6 +34,7 @@
 		17C91433AF5CFC46ADD1F107 /* Platform.swift in Sources */ = {isa = PBXBuildFile; fileRef = F9192D828F94C192C2E8C0B9 /* Platform.swift */; };
 		185B9736FEFB97DF305E0099 /* DjVuPalette.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 619651E414F6B1C867BF8A1A /* DjVuPalette.cpp */; };
 		18D51D3A3673847F9237DC20 /* UnicodeByteStream.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 9B7262320ED98112FD6B2F5B /* UnicodeByteStream.cpp */; };
+		19371525393BF89AD04A9D03 /* RadarViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0C02FC044CA54C2A4B46B2A8 /* RadarViews.swift */; };
 		1AC38C8F3E0AE51522DBE090 /* DeviceIdentity.swift in Sources */ = {isa = PBXBuildFile; fileRef = B5849C1019F50E3FBA2D2B85 /* DeviceIdentity.swift */; };
 		1B3021FFFE976D6612F9B7AB /* DeviceIdentity.swift in Sources */ = {isa = PBXBuildFile; fileRef = B5849C1019F50E3FBA2D2B85 /* DeviceIdentity.swift */; };
 		1C813895D01687C49340CE0F /* NWTransportTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 487FAAA861A369DF0B8F8FB7 /* NWTransportTests.swift */; };
@@ -125,6 +126,7 @@
 		85F9B656C757A49E8C23958F /* atomic.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 679EF129524DEAFA3198F60D /* atomic.cpp */; };
 		8A254C2E1A3B7B75B41A0827 /* BookContent.swift in Sources */ = {isa = PBXBuildFile; fileRef = 863E3A6147EE943305741567 /* BookContent.swift */; };
 		8B24F9D629CAA43119FF0B79 /* XMLTags.cpp in Sources */ = {isa = PBXBuildFile; fileRef = D8E5B6744604F863603DB7C3 /* XMLTags.cpp */; };
+		8BF26C416EE36D59C90B339C /* RadarViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0C02FC044CA54C2A4B46B2A8 /* RadarViews.swift */; };
 		8C059681A3ECAD21530D3245 /* DjVuDumpHelper.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 1F9BCEC56AE200AE6959F252 /* DjVuDumpHelper.cpp */; };
 		8D02581143C65A204D87004F /* DjVuMessageLite.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 97A531EA380050DF6F4005D1 /* DjVuMessageLite.cpp */; };
 		9000A4BF62BF1CCBD57DA2B8 /* Handshake.swift in Sources */ = {isa = PBXBuildFile; fileRef = BC11AEDC9775500A79FAE8EA /* Handshake.swift */; };
@@ -307,6 +309,7 @@
 		0653537FFFCEC14F9F4F4ED4 /* PairingFlow.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PairingFlow.swift; sourceTree = "<group>"; };
 		0779EE0BDC757E898F5FFC89 /* DataPool.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = DataPool.cpp; sourceTree = "<group>"; };
 		0AA84B84C01382DB731E6407 /* ReaderSettings.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReaderSettings.swift; sourceTree = "<group>"; };
+		0C02FC044CA54C2A4B46B2A8 /* RadarViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RadarViews.swift; sourceTree = "<group>"; };
 		0E22F1A7EF6F951D7C3E906A /* ReaderView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReaderView.swift; sourceTree = "<group>"; };
 		0F0EC77D9BC6CB81496471E4 /* OPDSCredentials.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OPDSCredentials.swift; sourceTree = "<group>"; };
 		125B2713E2F40BE646E1984A /* miniexp.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = miniexp.cpp; sourceTree = "<group>"; };
@@ -474,6 +477,7 @@
 				BAE2533689A620BEFAE3CAC4 /* LinkedDeviceStore.swift */,
 				2F56207FDB5999F7EC61CC8A /* PeerService.swift */,
 				3EE97BD8D0E854445977588B /* RadarDownloads.swift */,
+				0C02FC044CA54C2A4B46B2A8 /* RadarViews.swift */,
 			);
 			path = Radar;
 			sourceTree = "<group>";
@@ -976,6 +980,7 @@
 				6379EE3A751C437549096517 /* Platform.swift in Sources */,
 				027E361CB8A56FABF4A60F16 /* RSVPView.swift in Sources */,
 				9A526D2265F568B53108E57C /* RadarDownloads.swift in Sources */,
+				8BF26C416EE36D59C90B339C /* RadarViews.swift in Sources */,
 				D2D623A9B6FE63F4052BF2C8 /* ReaderEngine.swift in Sources */,
 				7CA414049967EC2FD48B8EAD /* ReaderSettings.swift in Sources */,
 				383243FB2F83CEA7728C9F1D /* ReaderSheets.swift in Sources */,
@@ -1111,6 +1116,7 @@
 				17C91433AF5CFC46ADD1F107 /* Platform.swift in Sources */,
 				50FEC640CBA87E28408B5024 /* RSVPView.swift in Sources */,
 				B0332600EDC7A67972AEFF03 /* RadarDownloads.swift in Sources */,
+				19371525393BF89AD04A9D03 /* RadarViews.swift in Sources */,
 				101F1F6C3ECF658039EE6E9F /* ReaderEngine.swift in Sources */,
 				DD9C4AD90B6BDA605C692E2F /* ReaderSettings.swift in Sources */,
 				2FCD8F34546FCCDF1F41C0DD /* ReaderSheets.swift in Sources */,

@@ -60,6 +60,16 @@ final class RadarDownloads {
         start(id)
     }
 
+    /// Forgets a download that is not running, along with any partial file.
+    func dismiss(_ id: String) {
+        guard !running.contains(id) else { return }
+        if let item = items.removeValue(forKey: id) {
+            try? FileManager.default.removeItem(at: Self.partialFolder.appending(path: "\(item.peerID)-\(id).part"))
+        }
+        states[id] = nil
+        tokens[id] = nil
+    }
+
     func peersChanged(nearbyIDs: Set<String>) {
         for (id, item) in items where states[id] == .paused && nearbyIDs.contains(item.peerID) {
             start(id)
