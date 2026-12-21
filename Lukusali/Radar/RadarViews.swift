@@ -55,7 +55,8 @@ struct DevicesView: View {
                     .disabled(radar.joiningPeerName != nil)
             }
         }
-        .onAppear { radar.start() }
+        .onAppear { radar.devicesScreenAppeared() }
+        .onDisappear { radar.devicesScreenDisappeared() }
     }
 }
 

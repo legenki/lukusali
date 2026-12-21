@@ -38,8 +38,16 @@ extension LibraryStore {
         UUID(uuidString: id).flatMap { book(uid: $0) }
     }
 
-    /// Fills in `contentHash` for books added before Book Radar existed.
+    /// True while `indexContentHashes()` runs, so that only one pass runs at a time (macOS has a task per window).
+    private static var isIndexingContentHashes = false
+
+    /// Fills in `contentHash` for books added before Book Radar existed. Call it only when the radar is in use:
+    /// it reads every such book in full. Files that are not on this device (iCloud items not downloaded) are
+    /// skipped and never downloaded; the server hashes those on demand.
     func indexContentHashes() async {
+        guard !Self.isIndexingContentHashes else { return }
+        Self.isIndexingContentHashes = true
+        defer { Self.isIndexingContentHashes = false }
         let missing = FetchDescriptor<Book>(predicate: #Predicate { $0.contentHash == nil })
         guard let books = try? context.fetch(missing), !books.isEmpty else { return }
         let pending: [(uid: UUID, url: URL)] = books.compactMap { book in
@@ -48,12 +56,22 @@ extension LibraryStore {
         }
         for (index, item) in pending.enumerated() {
             let url = item.url
-            let hash = await Task.detached(priority: .utility) { try? FileHasher.sha256(of: url) }.value
+            let hash = await Task.detached(priority: .utility) { () -> String? in
+                guard Self.isLocal(url) else { return nil }
+                return try? FileHasher.sha256(of: url)
+            }.value
             // The book may have been deleted or updated while hashing.
-            if let book = book(uid: item.uid), book.contentHash == nil { book.contentHash = hash }
+            if let hash, let book = book(uid: item.uid), book.contentHash == nil { book.contentHash = hash }
             if index % 20 == 19 { try? context.save() }
         }
         try? context.save()
+    }
+
+    /// False for an iCloud item whose current version is not downloaded: reading it would download it.
+    nonisolated private static func isLocal(_ url: URL) -> Bool {
+        let keys: Set<URLResourceKey> = [.isUbiquitousItemKey, .ubiquitousItemDownloadingStatusKey]
+        guard let values = try? url.resourceValues(forKeys: keys), values.isUbiquitousItem == true else { return true }
+        return values.ubiquitousItemDownloadingStatus == .current
     }
 }
 

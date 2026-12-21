@@ -13,6 +13,8 @@ struct RootView: View {
     @Environment(\.openWindow) private var openWindow
     @Environment(\.horizontalSizeClass) private var sizeClass
     @Environment(\.scenePhase) private var scenePhase
+    /// Whether the scene has been in the background since it was last active (iOS radar refresh).
+    @State private var wasInBackground = false
 
     /// On iPhone the tab bar keeps five items; extra sections live in Library and Settings.
     private var isCompact: Bool {
@@ -87,12 +89,23 @@ struct RootView: View {
         .tabViewCustomization($customization)
         .task {
             PeerService.shared.startIfLinked()
-            await library.indexContentHashes()
-        }
-        .onChange(of: scenePhase) { _, phase in
-            if phase == .active { PeerService.shared.refresh() }
+            // Only people who use the radar need content hashes; linking a device starts a pass too.
+            if !PeerService.shared.linked.isEmpty { await library.indexContentHashes() }
         }
         #if os(iOS)
+        .onChange(of: scenePhase) { _, phase in
+            // iOS stops listeners in the background. Restart only after that, not on inactive -> active
+            // (Control Center, a banner, the app switcher), which would make this device vanish for its peers.
+            switch phase {
+            case .background:
+                wasInBackground = true
+            case .active where wasInBackground:
+                wasInBackground = false
+                PeerService.shared.refresh()
+            default:
+                break
+            }
+        }
         .tabBarMinimizeBehavior(.onScrollDown)
         .fullScreenCover(item: Bindable(router).presented) { request in
             ReaderContainerView(request: request)

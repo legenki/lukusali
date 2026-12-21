@@ -2,7 +2,11 @@ import Foundation
 import Network
 import RadarKit
 
-/// Finds linked devices nearby (Bonjour over Bluetooth and peer-to-peer Wi-Fi), answers them and links new ones.
+/// Finds linked devices nearby (Bonjour over Wi-Fi and peer-to-peer Wi-Fi), answers them and links new ones.
+///
+/// Privacy: this device advertises itself only while it is linking or has at least one linked device. The service
+/// instance name is random per launch; the device name is in the TXT record only while linking. The `id` TXT key
+/// is always there, so linked devices can recognize each other.
 @Observable
 final class PeerService {
     static let shared = PeerService()
@@ -67,8 +71,16 @@ final class PeerService {
     @ObservationIgnored private var pendingAccepts = 0
     @ObservationIgnored private var restartTask: Task<Void, Never>?
     @ObservationIgnored private var restartDelay = PeerService.initialRestartDelay
+    /// Devices screens on display. While one shows, the browser runs so that devices in Link Device appear.
+    @ObservationIgnored private var devicesScreens = 0
+    /// The Bonjour instance name: random for each launch, so it says nothing about this device.
+    @ObservationIgnored private let serviceName = UUID().uuidString
 
     private static let maxPendingAccepts = 8
+    private static let maxSessionsPerDevice = 4
+    private static let maxSessions = 16
+    /// A served session that sends no valid sealed request in this time is closed.
+    private static let firstRequestTimeout: Duration = .seconds(15)
     private static let initialRestartDelay = 2
     private static let maxRestartDelay = 60
 
@@ -103,16 +115,64 @@ final class PeerService {
 
     // MARK: Lifecycle
 
-    func start() {
-        guard listener == nil else { return }
-        linked = store.all()
-        startListener()
-        startBrowser()
+    /// Advertising and answering: only while linking or linked to at least one device.
+    private var wantsListener: Bool { isLinking || !linked.isEmpty }
+    /// Browsing: also while a Devices screen shows, so that a device in Link Device can be joined from here.
+    private var wantsBrowser: Bool { wantsListener || devicesScreens > 0 }
+
+    /// Starts or stops the listener and the browser to match `wantsListener` and `wantsBrowser`,
+    /// and keeps the advertised TXT record up to date.
+    private func updateNetworking() {
+        if wantsListener {
+            if let listener {
+                listener.service = advertisedService()
+            } else {
+                startListener()
+            }
+        } else if let listener {
+            listener.cancel()
+            self.listener = nil
+        }
+        if wantsBrowser {
+            if browser == nil { startBrowser() }
+        } else if let browser {
+            browser.cancel()
+            self.browser = nil
+            nearby = []
+            RadarDownloads.shared.peersChanged(nearbyIDs: [])
+        }
+        if listener == nil && browser == nil {
+            restartTask?.cancel()
+            restartTask = nil
+            restartDelay = Self.initialRestartDelay
+        }
     }
 
-    /// Starts at launch only for people who already use the radar, so that no one else sees the network prompt.
+    /// At launch: starts only for people who already use the radar, so that no one else sees the network prompt
+    /// and nothing is advertised for them.
     func startIfLinked() {
-        if !linked.isEmpty { start() }
+        linked = store.all()
+        updateNetworking()
+    }
+
+    /// A Devices screen appeared: browse, so that devices showing Link Device can be joined.
+    func devicesScreenAppeared() {
+        devicesScreens += 1
+        linked = store.all()
+        updateNetworking()
+    }
+
+    /// A Devices screen went away: stop browsing unless linking or linked.
+    func devicesScreenDisappeared() {
+        devicesScreens = max(devicesScreens - 1, 0)
+        updateNetworking()
+    }
+
+    /// A new link was saved: advertise for it and fill in the content hashes the radar uses.
+    private func didLink() {
+        linked = store.all()
+        updateNetworking()
+        Task { await LibraryStore.shared.indexContentHashes() }
     }
 
     /// Stops finding and answering devices: ends linking, hangs up on served sessions and dismisses the code prompt.
@@ -145,9 +205,9 @@ final class PeerService {
 
     /// iOS stops listeners in the background; start again when the app comes back.
     func refresh() {
-        guard listener != nil else { return }
+        guard listener != nil || browser != nil else { return }
         stopNetworking()
-        start()
+        updateNetworking()
     }
 
     /// Restarts after a failure, waiting 2, 4, 8 ... up to 60 seconds between attempts.
@@ -179,11 +239,15 @@ final class PeerService {
 
     private func advertisedService() -> NWListener.Service {
         var txt = NWTXTRecord()
+        // Linked devices find each other by this ID; it is random and says nothing about the person.
         txt["id"] = me.id
-        txt["name"] = me.name
         txt["v"] = "\(RadarProtocol.version)"
-        if isLinking { txt["link"] = "1" }
-        return NWListener.Service(name: me.id, type: RadarProtocol.serviceType, txtRecord: txt)
+        // The name is shown only to devices nearby while this one is linking.
+        if isLinking {
+            txt["name"] = me.name
+            txt["link"] = "1"
+        }
+        return NWListener.Service(name: serviceName, type: RadarProtocol.serviceType, txtRecord: txt)
     }
 
     private func startListener() {
@@ -255,7 +319,7 @@ final class PeerService {
     private func host(over transport: NWTransport, joiner: DeviceInfo, commitment: Data) async throws {
         // One linking attempt at a time, only while this device is showing Link Device, and never while
         // the person is linking from here to another device.
-        guard isLinking, hosting == nil, joinsInProgress == 0 else {
+        guard isLinking, hosting == nil, joinsInProgress == 0, joiner.id != me.id else {
             await transport.close()
             return
         }
@@ -295,8 +359,8 @@ final class PeerService {
             linkResult = .failed(Self.failureMessage(error, peerName: device.name))
             throw error
         }
-        linked = store.all()
         linkResult = .linked(device.name)
+        didLink()
         stopLinking()
     }
 
@@ -340,13 +404,16 @@ final class PeerService {
         let session = try await Handshake.accept(over: transport, me: me, client: client, clientNonce: nonce) { id in
             store.all().first { $0.id == id }
         }
-        // Unlinked or stopped during the greeting.
-        guard listener != nil, linked.contains(where: { $0.id == client.id }) else {
+        // Unlinked or stopped during the greeting, or too many sessions open already: a device that only claims
+        // a linked ID could otherwise open connections until this one runs out of memory.
+        let total = servedSessions.values.reduce(0) { $0 + $1.count }
+        guard listener != nil, linked.contains(where: { $0.id == client.id }),
+              (servedSessions[client.id]?.count ?? 0) < Self.maxSessionsPerDevice, total < Self.maxSessions else {
             await session.close()
             return
         }
         servedSessions[client.id, default: []].append(session)
-        await RadarServer.serve(session, provider: provider)
+        await RadarServer.serve(session, provider: provider, firstRequestTimeout: Self.firstRequestTimeout)
         servedSessions[client.id]?.removeAll { $0 === session }
         if servedSessions[client.id]?.isEmpty == true { servedSessions[client.id] = nil }
     }
@@ -418,6 +485,7 @@ final class PeerService {
         var byID: [String: NearbyPeer] = [:]
         for result in results {
             guard case .bonjour(let txt) = result.metadata, let id = txt["id"], id != me.id else { continue }
+            // Only a device that is linking sends its name; linked devices are shown by the name saved with the link.
             let candidate = NearbyPeer(id: id, name: txt["name"] ?? "Lukusali", endpoint: result.endpoint, isLinking: txt["link"] == "1")
             // The same device can show up on several interfaces; keep one entry per device, chosen the same way
             // every time, and show it as linking if any of its entries says so.
@@ -427,7 +495,9 @@ final class PeerService {
             }
             let isLinking = current.isLinking || candidate.isLinking
             let kept = Self.prefers(candidate.endpoint, over: current.endpoint) ? candidate : current
-            byID[id] = NearbyPeer(id: id, name: kept.name, endpoint: kept.endpoint, isLinking: isLinking)
+            // The name comes from an entry that is linking, if any: only those carry one.
+            let named = candidate.isLinking && !current.isLinking ? candidate : (current.isLinking ? current : kept)
+            byID[id] = NearbyPeer(id: id, name: named.name, endpoint: kept.endpoint, isLinking: isLinking)
         }
         nearby = byID.values.sorted { ($0.name, $0.id) < ($1.name, $1.id) }
         RadarDownloads.shared.peersChanged(nearbyIDs: Set(byID.keys))
@@ -463,9 +533,9 @@ final class PeerService {
 
     func startLinking() {
         linkResult = nil
-        start()
+        linked = store.all()
         isLinking = true
-        listener?.service = advertisedService()
+        updateNetworking()
     }
 
     func stopLinking() {
@@ -474,7 +544,7 @@ final class PeerService {
         // Stopped here: no failure note for the hosted attempt.
         awaitingPeerConfirmation = false
         if let hosting { endHosting(hosting) }
-        listener?.service = advertisedService()
+        updateNetworking()
     }
 
     /// Joins `peer` in the background, keeping `joiningPeerName` and `linkResult` up to date. One join at a time.
@@ -555,7 +625,7 @@ final class PeerService {
         // Cancelled after Codes Match while the other device was confirming: do not keep the link.
         try Task.checkCancellation()
         try store.save(device)
-        linked = store.all()
+        didLink()
     }
 
     /// Forgets a device and hangs up on any session it has open with this one.
@@ -565,6 +635,8 @@ final class PeerService {
         for session in servedSessions.removeValue(forKey: id) ?? [] {
             Task { await session.close() }
         }
+        // The last link gone and not linking: stop advertising.
+        updateNetworking()
     }
 
     // MARK: Sessions
