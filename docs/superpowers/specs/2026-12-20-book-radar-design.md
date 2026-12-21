@@ -24,11 +24,11 @@ A person with Lukusali on a Mac, an iPhone and an iPad can, when the devices are
 
 **Devices section.** A new "Devices" tab in the sidebar's Sources group, next to Folders and Catalogs (`AppTab.devices`).
 
-- The list shows linked devices, with a green dot and a book count when a device is nearby ("MacBook — 214 books").
+- The list shows linked devices, with a green dot when a device is nearby.
 - Opening a device shows its library in the same cover grid as the local library, with search.
-- Books the local library already has carry a checkmark. Others have a Download button; while a book downloads, a progress bar shows. When it is done, the book is in the local library.
+- Books the local library already has carry a checkmark ("In Library"); the app detects them by `contentHash`, so a renamed file is still recognised. Others have a Download button; while a book downloads, a progress bar shows. When it is done, the book is in the local library.
 
-**Linking.** "Link Device" on one device shows a six-digit code; the other device lists "MacBook is nearby — link?" and asks for the code. After a match both devices remember each other. Settings lists linked devices. Unlink deletes the shared key on this device at once; from then on the other device cannot connect to it and shows it as "Unlinked" until it is unlinked there too.
+**Linking.** "Link Device" on one device waits for the other; the other device lists "Link with MacBook". Both devices then show the same six-digit code, and the person taps Codes Match on each. After both confirm, the devices remember each other. Settings lists linked devices. Unlink deletes the shared key on this device at once; from then on the other device cannot open this one's library, and its Devices screen explains that it needs to unlink and link again. As built, the joining device shows "Connecting to MacBook…" until the code appears, and after Codes Match each sheet shows "Waiting for MacBook to confirm…" until the other person confirms too.
 
 ## Components
 
@@ -46,20 +46,19 @@ Each unit has one job and is testable on its own. New code goes in `Lukusali/Rad
 A six-digit code alone is too weak to be a key: a recorded handshake protected by it can be brute-forced offline. The code therefore only confirms a key exchange.
 
 1. Each device makes an ephemeral X25519 key pair (CryptoKit). The connection for linking is unencrypted. Device A sends a commitment, SHA-256 of its public key and a random nonce; device B sends its public key; A then reveals its key and nonce. The commitment stops an attacker from choosing keys until a code matches.
-2. Both devices compute the code as six decimal digits from SHA-256 over both public keys and both nonces. The device that started linking shows it; the person types it on the other one. A match means no one sat in between.
+2. Both devices compute the code as six decimal digits from SHA-256 over both public keys and both nonces, and both show it. The person confirms on each device that the codes match; each device then sends an HMAC proof made with the new key, and stores the link only after its own person confirmed and the other device's proof checked out. Matching codes mean no one sat in between; confirming on both devices means a stranger nearby cannot link itself to either one.
 3. Both derive a 256-bit shared key with HKDF from the X25519 secret and store it in the Keychain (`kSecAttrSynchronizable` false, accessible after first unlock), together with the peer's stable device ID and name.
-4. Three wrong codes cancel the linking attempt.
 
-Every later connection uses TLS 1.3 with that key as a pre-shared key, the identity being the device ID. A device that is not linked fails at the handshake and learns nothing about the library.
+Every later connection starts with a greeting in which both devices send a random nonce. Each derives two session keys (one per direction) from the link key and both nonces with HKDF, and everything after the greeting is sealed with ChaCha20-Poly1305 with a per-message counter. A device without the link key is refused at the greeting, or cannot read or forge anything after it. (TLS with a pre-shared key was considered: Network.framework offers it only as TLS 1.2 PSK cipher suites with keys added to the listener up front, which does not fit one key per linked device.)
 
 ## Protocol
 
-Messages are length-prefixed (4-byte big-endian length, then a JSON body) on the TLS connection; file chunks are length-prefixed binary.
+Messages are length-prefixed (4-byte big-endian length, then a JSON body) on the encrypted connection; file chunks are length-prefixed binary.
 
-- `hello`: device ID, device name, book count, protocol version (starts at 1; a peer with a higher major version is shown as "update Lukusali").
+- `hello`: device ID, device name, protocol version and a random nonce (starts at 1; a peer with a higher major version is shown as "update Lukusali"). The book count comes from `list`.
 - `listRequest` / `list`: for each book its ID, title, author, format, file size, reading position (`locatorJSON`, progress) and content hash.
 - `coverRequest(bookID)` / `cover`: on demand, as a cover scrolls into view.
-- `fileRequest(bookID, offset)`: the answer is the file from `offset` in 256 KB chunks, then an end marker with the SHA-256.
+- `fileRequest(bookID, offset)`: the answer is the file from `offset` in 256 KB chunks, then `fileEnd` with the SHA-256 of the whole file.
 - `error(code, message)`: `notFound`, `busy`, `internal`.
 
 **Book identity.** A new optional `contentHash: String?` on `Book` holds the file's SHA-256, computed once in the background for existing books and at import for new ones. Being optional, it needs no data migration beyond SwiftData's automatic one. The checkmark compares hashes, so a renamed file is still recognised.
@@ -80,6 +79,6 @@ Messages are length-prefixed (4-byte big-endian length, then a JSON body) on the
 
 ## Testing
 
-- Unit tests: a correct code links, a wrong code does not, a swapped key is detected; messages encode and decode; a download resumes from an offset; a hash mismatch is rejected.
+- Unit tests (`RadarKitTests`, which never launch the app): confirming on both devices links, cancelling on either does not, a broken commitment, a wrong proof and a malformed key are detected; records encode and decode; sessions reject a wrong key and forged frames; a download resumes from an offset; a missing book is reported.
 - Integration test: two `PeerService` instances in one process find each other over loopback, link and transfer a book.
 - By hand: Mac, iPhone and iPad, including walking out of range in the middle of a download.
