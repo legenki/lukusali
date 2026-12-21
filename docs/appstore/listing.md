@@ -11,7 +11,7 @@ Copy these into App Store Connect. Character limits are in brackets.
 | Primary category | Books |
 | Secondary category | Productivity |
 | Price | Free |
-| Age rating | 4+ (no objectionable content; the app opens files the user chooses). Answer "Yes" to "Unrestricted web access" only if Apple asks about the OPDS catalogs and the in-app links; they open in the browser, so "No" is accurate. |
+| Age rating | 4+ (no objectionable content; the app opens files the user chooses). Answer "No" to "Unrestricted web access": Wikipedia and web lookups open in the browser. |
 | Copyright | 2026 Andrei Legenki |
 | Support URL | https://github.com/legenki/lukusali/issues |
 | Marketing URL | https://github.com/legenki/lukusali |
@@ -26,10 +26,10 @@ Copy these into App Store Connect. Character limits are in brackets.
 **Subtitle** [30]: Reader for EPUB, PDF and DjVu
 
 **Promotional text** [170]:
-One reader for every book you own: EPUB, PDF, DjVu, FB2, MOBI and comics, with themes, highlights, read-aloud and free public-domain catalogs.
+One reader for every book you own: EPUB, PDF, DjVu, FB2, MOBI and comics, with shelves, themes, highlights and read-aloud.
 
 **Keywords** [100]:
-ebook,epub,pdf,djvu,fb2,mobi,cbz,cbr,comics,reader,opds,gutenberg,library,read aloud,highlight
+ebook,epub,pdf,djvu,fb2,mobi,cbz,cbr,comics,reader,library,bookshelf,read aloud,highlight,notes
 
 **Description** [4000]:
 
@@ -58,10 +58,10 @@ COMFORTABLE READING
 • Auto-scroll and speed reading
 • Read aloud with your choice of voice, a sleep timer, and export of a chapter to audio
 
-FREE BOOKS
-• Browse OPDS catalogs: Project Gutenberg and Wikisource are ready to use
-• Add your own catalogs; logins are kept in the Keychain
-• Download books straight into your library
+YOUR LIBRARY
+• Shelves for Continue Reading, Favorites, Not Started and Finished
+• Sort, filter by state, format or tag, and switch between grid and list
+• Add folders, and see the libraries of your own nearby devices
 
 PRIVATE BY DESIGN
 No accounts, no ads, no tracking. Your books and notes stay on your device.
@@ -77,10 +77,10 @@ Lukusali is open source under the GNU GPL. The source code is at github.com/lege
 **Подзаголовок** [30]: Книги EPUB, PDF, DjVu, комиксы
 
 **Текст для продвижения** [170]:
-Одна читалка для всех ваших книг: EPUB, PDF, DjVu, FB2, MOBI и комиксы. Темы, выделения, чтение вслух и бесплатные каталоги книг.
+Одна читалка для всех ваших книг: EPUB, PDF, DjVu, FB2, MOBI и комиксы. Полки, темы, выделения и чтение вслух.
 
 **Ключевые слова** [100]:
-книги,читалка,epub,pdf,djvu,fb2,mobi,cbz,cbr,комиксы,opds,библиотека,чтение вслух,закладки
+книги,читалка,epub,pdf,djvu,fb2,mobi,cbz,cbr,комиксы,библиотека,полка,чтение вслух,закладки
 
 **Описание** [4000]:
 
@@ -109,10 +109,10 @@ Lukusali — спокойная и быстрая читалка для ваши
 • Автопрокрутка и скорочтение
 • Чтение вслух с выбором голоса, таймером сна и экспортом главы в аудио
 
-БЕСПЛАТНЫЕ КНИГИ
-• Каталоги OPDS: Project Gutenberg и Wikisource уже подключены
-• Добавляйте свои каталоги; логины хранятся в Связке ключей
-• Скачивание книг прямо в библиотеку
+ВАША БИБЛИОТЕКА
+• Полки «Читаю сейчас», «Избранное», «Не начато» и «Прочитано»
+• Сортировка, фильтр по состоянию, формату и тегу, сетка или список
+• Добавление папок и библиотеки ваших устройств рядом
 
 КОНФИДЕНЦИАЛЬНОСТЬ
 Без аккаунтов, рекламы и слежки. Книги и заметки остаются на вашем устройстве.
@@ -123,13 +123,15 @@ Lukusali — открытое приложение под лицензией GNU
 
 ## Notes for App Review
 
-Lukusali is an ebook reader. It ships with no books; to try it, open Catalogs → Project Gutenberg, pick any book and tap Get, or import an EPUB/PDF from Files. Background audio is used for the Read Aloud feature, which keeps reading the book with the screen locked. The macOS build allows arbitrary network loads because user-added OPDS catalogs are often served over plain HTTP.
+Lukusali is an ebook reader. It ships with no books. A public-domain EPUB (Pride and Prejudice from Project Gutenberg) is attached to these notes: save it to Files, then in Lukusali tap + → Import Files… and choose it. Background audio is used for the Read Aloud feature, which keeps reading the book with the screen locked.
 
 ## Screenshots
 
 - iPhone 6.9" (1320 × 2868): `docs/appstore/iphone/`
 - iPad 13" (2752 × 2064): `docs/appstore/ipad/`
-- Mac, 1440 × 900: `docs/appstore/mac/` (library, reading, appearance, night theme, catalogs)
+- Mac, 1440 × 900: `docs/appstore/mac/` (library, reading, appearance, night theme)
+
+The catalog screenshots (`iphone/6-catalogs.jpg`, `ipad/4-catalogs.jpg`, `mac/5-catalogs.jpg`) show a removed feature and must be replaced with library-shelf screenshots before the next submission.
 
 ## Release steps
 

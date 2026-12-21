@@ -17,7 +17,6 @@
 <p align="center">
   <img src="docs/screenshots/night.jpg" width="200" alt="Night theme">
   <img src="docs/screenshots/search.jpg" width="200" alt="Search in book">
-  <img src="docs/screenshots/catalogs.jpg" width="200" alt="OPDS catalogs">
 </p>
 
 ### iPad
@@ -28,7 +27,6 @@
 </p>
 <p align="center">
   <img src="docs/screenshots/ipad/appearance.jpg" width="420" alt="iPad appearance settings, Night theme">
-  <img src="docs/screenshots/ipad/catalogs.jpg" width="420" alt="iPad Project Gutenberg catalog">
 </p>
 
 ### Mac
@@ -47,6 +45,7 @@
 - TXT, RTF, DOCX, HTML
 
 **Library**
+- Shelves for Continue Reading, Favorites, Not Started and Finished above the full library
 - Grid and list views with real covers, authors and series
 - Watched folders that are rescanned automatically
 - Author and title parsed from file names when a book has no metadata
@@ -63,11 +62,6 @@
 - Hands-free reading: auto-scroll and speed reading (RSVP)
 - Read aloud with a choice of voice, a sleep timer, and export of a chapter to audio
 - Dedicated readers for PDF and comics/scans
-
-**Catalogs**
-- Browse OPDS catalogs: Project Gutenberg and Wikisource come preset
-- Add your own catalogs, with logins stored in the Keychain
-- Download books straight into the library
 
 **Backup**
 - Export and import reading settings
@@ -103,7 +97,6 @@ git submodule update --init
 | `Lukusali/Formats` | Parsers for every supported format |
 | `Lukusali/Library` | Library store, scanning and views |
 | `Lukusali/Reader` | Reader UI, text, PDF and comic engines, speed reading |
-| `Lukusali/OPDS` | OPDS catalog client |
 | `Lukusali/Services` | Read aloud |
 | `Support` | Module maps, Info.plist files and entitlements |
 | `Vendor/djvulibre` | DjVuLibre (git submodule) |
