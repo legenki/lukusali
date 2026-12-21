@@ -59,6 +59,8 @@ final class PeerService {
     @ObservationIgnored private var joinsInProgress = 0
     /// The join started by `startJoin(to:)`. The ID lets a cancelled join finish without touching newer state.
     @ObservationIgnored private var joinTask: (id: UUID, task: Task<Void, Never>)?
+    /// The connection of that join, closed by `cancelJoin()`.
+    @ObservationIgnored private var joinTransport: (id: UUID, transport: NWTransport)?
     /// Sessions this device is serving, by client device id, so unlinking or stopping can hang up on them.
     @ObservationIgnored private var servedSessions: [String: [SecureSession]] = [:]
     /// Accepted connections that have not yet said who they are.
@@ -460,6 +462,7 @@ final class PeerService {
     // MARK: Linking
 
     func startLinking() {
+        linkResult = nil
         start()
         isLinking = true
         listener?.service = advertisedService()
@@ -483,7 +486,7 @@ final class PeerService {
         let task = Task {
             let result: LinkResult
             do {
-                try await link(with: peer)
+                try await link(with: peer, joinID: id)
                 result = .linked(peer.name)
             } catch {
                 result = .failed(Self.failureMessage(error, peerName: peer.name))
@@ -505,6 +508,11 @@ final class PeerService {
         joiningPeerName = nil
         awaitingPeerConfirmation = false
         join.task.cancel()
+        if let joined = joinTransport, joined.id == join.id {
+            joinTransport = nil
+            let transport = joined.transport
+            Task { await transport.close() }
+        }
         answerCode(false)
     }
 
@@ -513,22 +521,39 @@ final class PeerService {
     /// and cancelling this task answers it with false. If the code has not appeared 30 seconds after connecting,
     /// the attempt is abandoned.
     func link(with peer: NearbyPeer) async throws {
+        try await link(with: peer, joinID: nil)
+    }
+
+    /// `joinID` ties the transport to the join started by `startJoin(to:)`, so `cancelJoin()` can close it at once:
+    /// NW receives do not notice task cancellation.
+    private func link(with peer: NearbyPeer, joinID: UUID?) async throws {
         joinsInProgress += 1
         defer { joinsInProgress -= 1 }
         let transport = NWTransport(NWConnection(to: peer.endpoint, using: Self.parameters()))
+        if let joinID {
+            guard joinTask?.id == joinID else {
+                await transport.close()
+                throw RadarError.cancelled
+            }
+            joinTransport = (joinID, transport)
+        }
+        defer { if let joinID, joinTransport?.id == joinID { joinTransport = nil } }
+        // Armed before connecting, so a connection that never gets going is closed too.
+        let watchdog = closeAfter(.seconds(30), transport)
+        defer { watchdog.cancel() }
         do {
             try await transport.start()
         } catch {
             await transport.close()
             throw error
         }
-        let watchdog = closeAfter(.seconds(30), transport)
-        defer { watchdog.cancel() }
         let device = try await PairingFlow.join(over: transport, me: me) { code, host in
             watchdog.cancel()
             return await self.confirm(code: code, peerName: host.name)
         }
         await transport.close()
+        // Cancelled after Codes Match while the other device was confirming: do not keep the link.
+        try Task.checkCancellation()
         try store.save(device)
         linked = store.all()
     }

@@ -288,7 +288,11 @@ struct DeviceLibraryView: View {
                                    cover: covers.images[book.id],
                                    isInLibrary: book.contentHash.map { localHashes.contains($0) } ?? false,
                                    state: downloads.states[book.id],
-                                   download: { downloads.download(book, from: peerID, peerName: name) },
+                                   download: {
+                                       downloads.download(book, from: peerID, peerName: name)
+                                       // download() skips a book already in the library; show it as such.
+                                       refreshLocalHashes()
+                                   },
                                    retry: { downloads.retry(book.id) },
                                    dismiss: { downloads.dismiss(book.id) })
                         .task(id: covers.generation) { await covers.load(book.id) }
