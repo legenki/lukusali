@@ -23,22 +23,8 @@ struct MacSidebar: View {
             }
         }
         .listStyle(.sidebar)
-        .scrollContentBackground(.hidden)
         .safeAreaInset(edge: .bottom) {
-            if let footer { footer.padding(.horizontal, 10).padding(.bottom, 10) }
-        }
-        // Room at the top for the window buttons, which sit inside the capsule.
-        .padding(.top, 42)
-        // A floating capsule from the top of the window down, inset from its edges;
-        // its corners follow the window's, less the inset, so the two curves run parallel.
-        .glassEffect(.regular, in: ConcentricRectangle(corners: .concentric(minimum: 12), isUniform: true))
-        .padding(8)
-        .ignoresSafeArea(edges: .top)
-        // The column under the capsule matches the window background, so no second panel shows.
-        .background {
-            LinearGradient(colors: [ReadingRoom.backgroundTop, ReadingRoom.backgroundBottom],
-                           startPoint: .top, endPoint: .bottom)
-                .ignoresSafeArea()
+            if let footer { footer.padding(.horizontal, 16).padding(.bottom, 16) }
         }
         .navigationSplitViewColumnWidth(min: 200, ideal: 232, max: 280)
         .toolbar(removing: .sidebarToggle)
@@ -70,7 +56,7 @@ struct MacSidebar: View {
         }
         .buttonStyle(.plain)
         .listRowBackground(Color.clear)
-        .listRowInsets(EdgeInsets(top: 1, leading: 8, bottom: 1, trailing: 8))
+        .listRowInsets(EdgeInsets(top: 1, leading: 0, bottom: 1, trailing: 0))
         .accessibilityAddTraits(isSelected ? .isSelected : [])
     }
 }

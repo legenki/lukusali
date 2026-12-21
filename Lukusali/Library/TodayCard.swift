@@ -42,7 +42,7 @@ struct TodayCard: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
             }
         }
-        .modifier(TodayCardBackground(compact: compact))
+        .readingRoomCard(radius: compact ? 18 : 16)
         .accessibilityElement(children: .combine)
     }
 
@@ -82,21 +82,4 @@ func timeLeftText(_ book: Book) -> String? {
     let formatter = seconds >= 3600 ? hourMinuteFormatter : minuteFormatter
     guard let text = formatter.string(from: seconds) else { return nil }
     return String(localized: "\(text) left")
-}
-
-/// On iPhone a plain rounded card; in the Mac sidebar its corners follow the capsule's, less the inset.
-private struct TodayCardBackground: ViewModifier {
-    var compact: Bool
-
-    @ViewBuilder
-    func body(content: Content) -> some View {
-        if compact {
-            content.readingRoomCard(radius: 18)
-        } else {
-            let shape = ConcentricRectangle(corners: .concentric(minimum: 8), isUniform: true)
-            content
-                .background(ReadingRoom.glassFill, in: shape)
-                .overlay(shape.stroke(ReadingRoom.glassStroke, lineWidth: 1))
-        }
-    }
 }
