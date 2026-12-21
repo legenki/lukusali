@@ -604,7 +604,13 @@ struct AppearanceSheet: View {
                             Text("Whiten Paper").tag(PageCleanupMode.whitenPaper)
                             Text("Black & White Scan").tag(PageCleanupMode.blackAndWhite)
                         }
-                        LabeledContent("Strength") { Slider(value: cleanup.strength, in: 0...1) }
+                        LabeledContent("Strength") {
+                            HStack {
+                                Slider(value: cleanup.strength, in: 0...1)
+                                Text(cleanup.wrappedValue.strength, format: .percent.precision(.fractionLength(0)))
+                                    .monospacedDigit().foregroundStyle(.secondary)
+                            }
+                        }
                             .disabled(cleanup.wrappedValue.mode == .off)
                     } header: {
                         Text("Pages")

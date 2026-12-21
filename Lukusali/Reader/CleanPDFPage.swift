@@ -9,9 +9,17 @@ nonisolated final class PDFCleanupState: @unchecked Sendable {
     /// also lets go of entries when the system is short of memory.
     let images = NSCache<NSString, CleanedImageBox>()
 
+    /// Thumbnails and other small renders, kept apart so they never push out page-sized bitmaps.
+    let smallImages = NSCache<NSString, CleanedImageBox>()
+
     init() {
-        images.countLimit = 16
+        #if os(iOS)
+        images.totalCostLimit = 96 * 1024 * 1024
+        #else
         images.totalCostLimit = 160 * 1024 * 1024
+        #endif
+        smallImages.countLimit = 64
+        smallImages.totalCostLimit = 16 * 1024 * 1024
     }
 
     var snapshot: (settings: PageCleanupSettings, version: Int) { lock.withLock { (current, version) } }
@@ -19,6 +27,7 @@ nonisolated final class PDFCleanupState: @unchecked Sendable {
     func set(_ settings: PageCleanupSettings) {
         lock.withLock { current = settings; version += 1 }
         images.removeAllObjects()
+        smallImages.removeAllObjects()
     }
 
     private static let registryLock = NSLock()
@@ -46,6 +55,8 @@ nonisolated final class CleanPDFPage: PDFPage, @unchecked Sendable {
     private static let maxPixels: CGFloat = 4096
     /// One render of this page at a time; tiles of the same page wait and then use the cached bitmap.
     private let renderLock = NSLock()
+    /// Small renders (thumbnails) use their own lock so the main thread never waits behind a large render.
+    private static let smallLock = NSLock()
 
     override func draw(with box: PDFDisplayBox, to context: CGContext) {
         guard let document, let state = PDFCleanupState.state(for: document) else {
@@ -89,9 +100,12 @@ nonisolated final class CleanPDFPage: PDFPage, @unchecked Sendable {
         guard bounds.width > 0, bounds.height > 0, let pageRef else { return nil }
         let s = min(scale, Self.maxPixels / max(bounds.width, bounds.height))
         let key = "\(UInt(bitPattern: ObjectIdentifier(self).hashValue))-\(box.rawValue)-\(s)-\(version)" as NSString
-        if let hit = state.images.object(forKey: key) { return hit.image }
-        return renderLock.withLock { () -> CGImage? in
-            if let hit = state.images.object(forKey: key) { return hit.image }
+        let small = max(bounds.width, bounds.height) * s < 512
+        let cache = small ? state.smallImages : state.images
+        if let hit = cache.object(forKey: key) { return hit.image }
+        let lock = small ? Self.smallLock : renderLock
+        return lock.withLock { () -> CGImage? in
+            if let hit = cache.object(forKey: key) { return hit.image }
             let w = max(1, Int((bounds.width * s).rounded(.up))), h = max(1, Int((bounds.height * s).rounded(.up)))
             guard let ctx = CGContext(data: nil, width: w, height: h, bitsPerComponent: 8, bytesPerRow: 0,
                                       space: CGColorSpaceCreateDeviceRGB(),
@@ -109,7 +123,7 @@ nonisolated final class CleanPDFPage: PDFPage, @unchecked Sendable {
             let cleaned = PageCleaner.clean(raw, settings)
             // A bitmap cleaned with settings that changed meanwhile is drawn once but not kept.
             if state.snapshot.version == version {
-                state.images.setObject(CleanedImageBox(cleaned), forKey: key, cost: cleaned.bytesPerRow * cleaned.height)
+                cache.setObject(CleanedImageBox(cleaned), forKey: key, cost: cleaned.bytesPerRow * cleaned.height)
             }
             return cleaned
         }

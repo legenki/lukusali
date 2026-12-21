@@ -21,7 +21,7 @@ nonisolated enum PageCleaner {
         if settings.mode == .blackAndWhite {
             let mono = CIFilter.colorControls()
             mono.inputImage = input
-            mono.saturation = 0
+            mono.saturation = Float(1 - min(max(settings.strength, 0), 1))
             guard let gray = mono.outputImage else { return image }
             input = gray
             gains = SIMD3(repeating: 1 / max(PageCleanupMath.luminance(paper), PageCleanupMath.darkestPaper))
@@ -56,6 +56,8 @@ nonisolated enum PageCleaner {
             guard let ctx = CGContext(data: buffer.baseAddress, width: w, height: h, bitsPerComponent: 8, bytesPerRow: w * 4,
                                       space: space,
                                       bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue) else { return false }
+            ctx.setFillColor(CGColor(red: 1, green: 1, blue: 1, alpha: 1))
+            ctx.fill(CGRect(x: 0, y: 0, width: w, height: h))
             ctx.interpolationQuality = .medium
             ctx.draw(image, in: CGRect(x: 0, y: 0, width: w, height: h))
             return true

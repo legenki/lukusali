@@ -198,8 +198,13 @@ private struct ComicPage: View {
                                      }
                                  },
                                  onZoomEnd: { scale, longSide in
-                                     zoomRequest = scale > 1.5 && controller.book.isScan
-                                         ? ZoomRequest(longSide: longSide * scale, generation: controller.renderGeneration) : nil
+                                     if scale <= 1.01 { sharp = nil }
+                                     guard scale > 1.5, controller.book.isScan else { zoomRequest = nil; return }
+                                     let wanted = min(6000, longSide * scale)
+                                     let shown = CGFloat(max((sharp ?? image).width, (sharp ?? image).height))
+                                     // Skip a render that would be no sharper than the one on screen.
+                                     if wanted <= shown { zoomRequest = nil; return }
+                                     zoomRequest = ZoomRequest(longSide: wanted, generation: controller.renderGeneration)
                                  })
                 #else
                 Image(decorative: image, scale: 1)

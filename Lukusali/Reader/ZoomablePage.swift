@@ -131,7 +131,8 @@ final class PageScrollView: UIScrollView {
     override func gestureRecognizerShouldBegin(_ g: UIGestureRecognizer) -> Bool {
         guard g === panGestureRecognizer else { return super.gestureRecognizerShouldBegin(g) }
         if zoomScale <= 1.01 { return false }
-        let v = panGestureRecognizer.velocity(in: self)
+        var v = panGestureRecognizer.velocity(in: self)
+        if hypot(v.x, v.y) < 1 { v = panGestureRecognizer.translation(in: self) }
         guard abs(v.x) > abs(v.y) else { return true }
         let atLeft = contentOffset.x <= -contentInset.left + 1
         let atRight = contentOffset.x >= contentSize.width - bounds.width + contentInset.right - 1
