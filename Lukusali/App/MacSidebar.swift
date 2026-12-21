@@ -29,8 +29,9 @@ struct MacSidebar: View {
         }
         // Room at the top for the window buttons, which sit inside the capsule.
         .padding(.top, 42)
-        // A floating capsule from the top of the window down, inset from its edges.
-        .glassEffect(.regular, in: .rect(cornerRadius: 22, style: .continuous))
+        // A floating capsule from the top of the window down, inset from its edges;
+        // its corners follow the window's, less the inset, so the two curves run parallel.
+        .glassEffect(.regular, in: ConcentricRectangle(corners: .concentric(minimum: 12), isUniform: true))
         .padding(8)
         .ignoresSafeArea(edges: .top)
         // The column under the capsule matches the window background, so no second panel shows.
