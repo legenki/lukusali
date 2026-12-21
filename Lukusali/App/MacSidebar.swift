@@ -27,10 +27,18 @@ struct MacSidebar: View {
         .safeAreaInset(edge: .bottom) {
             if let footer { footer.padding(.horizontal, 10).padding(.bottom, 10) }
         }
-        // A floating capsule: a glass panel inset from the window edges, over the warm window background.
-        .background(.clear)
-        .glassEffect(.regular, in: .rect(cornerRadius: 22))
+        // Room at the top for the window buttons, which sit inside the capsule.
+        .padding(.top, 42)
+        // A floating capsule from the top of the window down, inset from its edges.
+        .glassEffect(.regular, in: .rect(cornerRadius: 22, style: .continuous))
         .padding(8)
+        .ignoresSafeArea(edges: .top)
+        // The column under the capsule matches the window background, so no second panel shows.
+        .background {
+            LinearGradient(colors: [ReadingRoom.backgroundTop, ReadingRoom.backgroundBottom],
+                           startPoint: .top, endPoint: .bottom)
+                .ignoresSafeArea()
+        }
         .navigationSplitViewColumnWidth(min: 200, ideal: 232, max: 280)
         .toolbar(removing: .sidebarToggle)
     }
