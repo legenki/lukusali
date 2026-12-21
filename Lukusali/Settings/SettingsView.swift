@@ -28,6 +28,7 @@ struct SettingsView: View {
     @State private var backup: BackupDocument?
     @State private var message: String?
     @State private var confirmReset = false
+    @State private var confirmClearActivity = false
     @State private var radar = PeerService.shared
     @State private var unlinking: LinkedDevice?
 
@@ -66,6 +67,19 @@ struct SettingsView: View {
                     Label { Text("Clear Rendering Cache") } icon: { IconTile("trash", selected: false, size: 24) }
                 }
                 LabeledContent("Books", value: "\(books.count)")
+            }
+            Section {
+                Button("Clear Reading Activity", role: .destructive) { confirmClearActivity = true }
+            } header: {
+                Text("Reading Activity")
+            } footer: {
+                Text("Minutes and pages read are counted on this device only.")
+            }
+            .confirmationDialog("Clear all reading activity?", isPresented: $confirmClearActivity, titleVisibility: .visible) {
+                Button("Clear", role: .destructive) { LibraryStore.shared.clearReadingActivity() }
+                Button("Cancel", role: .cancel) {}
+            } message: {
+                Text("Minutes, pages and reading speeds will be deleted from this device.")
             }
             Section("Linked Devices") {
                 if radar.linked.isEmpty {

@@ -59,6 +59,7 @@ struct ReaderView: View {
 
     @Environment(\.modelContext) private var context
     @Environment(\.openURL) private var openURL
+    @Environment(\.scenePhase) private var scenePhase
     @State private var settings = SettingsStore.shared
     @State private var speech = SpeechController.shared
     @State private var search = ReaderSearchModel()
@@ -72,6 +73,7 @@ struct ReaderView: View {
     @State private var started = false
     @State private var saveTask: Task<Void, Never>?
     @State private var cleanupTask: Task<Void, Never>?
+    @State private var tracker: ReadingTracker?
 
     private var engine: any ReaderEngine { session.engine }
     private var s: ReaderSettings { settings.reader }
@@ -107,11 +109,22 @@ struct ReaderView: View {
         .translationPresentation(isPresented: $showTranslation, text: translateText)
         .onAppear(perform: begin)
         .onDisappear {
+            tracker?.flush()
             session.saveProgress()
             PlatformActions.setIdleTimerDisabled(false)
             if session.isAutoScrolling { session.toggleAutoScroll() }
         }
-        .onChange(of: engine.locator) { _, _ in scheduleSave() }
+        .onChange(of: engine.locator) { _, _ in
+            scheduleSave()
+            // Swipes and scrolls inside the web view, PDF or comic don't reach SwiftUI; they arrive as
+            // locator changes. Any movement, small or backward, keeps the idle timer alive; only a small
+            // forward step counts as a page.
+            tracker?.input()
+            tracker?.progressChanged(to: engine.progress)
+        }
+        .onChange(of: scenePhase) { _, phase in
+            if phase == .active { tracker?.resume() } else { tracker?.pause() }
+        }
         .onChange(of: settings.reader) { _, new in engine.applySettings(new) }
         .onChange(of: pageCleanup) { _, new in
             // A dragged Strength slider changes many times a second; redraw once it settles.
@@ -124,8 +137,8 @@ struct ReaderView: View {
         }
         .focusable()
         .focusEffectDisabled()
-        .onKeyPress(.rightArrow) { if isPDF || isComic { engine.nextPage(); return .handled }; return .ignored }
-        .onKeyPress(.leftArrow) { if isPDF || isComic { engine.previousPage(); return .handled }; return .ignored }
+        .onKeyPress(.rightArrow) { tracker?.input(); if isPDF || isComic { engine.nextPage(); return .handled }; return .ignored }
+        .onKeyPress(.leftArrow) { tracker?.input(); if isPDF || isComic { engine.previousPage(); return .handled }; return .ignored }
         .onKeyPress(.escape) {
             if engine.selection != nil { engine.selection = nil; return .handled }
             return .ignored
@@ -343,9 +356,13 @@ struct ReaderView: View {
             if !chromeTouched && engine.selection == nil && sheet == nil { withAnimation { chrome = false } }
         }
         #endif
+        let scroll = engine is WebReaderController && s.layout != .paged
+        tracker = ReadingTracker(book: session.book, progress: engine.progress, isScrollMode: scroll)
+        tracker?.input()
     }
 
     private func handleTap(_ p: CGPoint) {
+        tracker?.input()
         chromeTouched = true
         guard s.tapZones else { withAnimation { chrome.toggle() }; return }
         if p.x < 0.27 { engine.previousPage() }

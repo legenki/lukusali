@@ -6,7 +6,7 @@ Lukusali does not collect, store or share any personal data. It has no accounts,
 
 ## What stays on your device
 
-Your books, reading positions, bookmarks, highlights, notes and settings are stored only on your device, inside the app's own storage. They are not sent to the developer or to anyone else. If you use iCloud Drive or another file provider to open books, that service's own privacy policy applies to those files.
+Your books, reading positions, reading time and pages read, bookmarks, highlights, notes and settings are stored only on your device, inside the app's own storage. They are not sent to the developer or to anyone else. If you use iCloud Drive or another file provider to open books, that service's own privacy policy applies to those files.
 
 ## Network access
 
