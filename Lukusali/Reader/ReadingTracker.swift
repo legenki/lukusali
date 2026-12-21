@@ -16,7 +16,8 @@ final class ReadingTracker {
     private var idleTimer: Timer?
     /// False while the scene is not in the foreground: nothing is counted, even if pages change.
     private var isActive = true
-    /// The first position change after opening or resuming (a restore) only sets the baseline.
+    /// The first position change after opening (the restore) only sets the baseline.
+    /// `lastProgress` stays current while paused, so the baseline survives a pause.
     private var hasBaseline = false
 
     init(book: Book, progress: Double, isScrollMode: Bool) {
@@ -55,7 +56,6 @@ final class ReadingTracker {
     /// The scene is back: start a fresh span; time from before the pause was already saved.
     func resume() {
         isActive = true
-        hasBaseline = false
         spanStart = nil
         input()
     }
