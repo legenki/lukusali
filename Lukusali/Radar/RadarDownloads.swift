@@ -1,6 +1,8 @@
 import Foundation
+import Network
 import RadarKit
 import SwiftData
+import Synchronization
 
 /// Downloads books from linked devices: pauses when a device goes away, resumes when it is back,
 /// checks the hash and adds the book to the library.
@@ -23,10 +25,33 @@ final class RadarDownloads {
     private(set) var states: [String: State] = [:]
     @ObservationIgnored private var items: [String: Item] = [:]
     @ObservationIgnored private var running: Set<String> = []
+    @ObservationIgnored private var tokens: [String: UUID] = [:]
+
+    private enum LocalFailure: Error {
+        case notAdded
+        case noSpace(Int64)
+    }
+
+    /// Remembers the last whole percent sent, so progress hops to the main actor only when it changes.
+    private nonisolated final class Throttle: Sendable {
+        private let last = Mutex<Int>(-1)
+        func changed(to percent: Int) -> Bool {
+            last.withLock { value in
+                if value == percent { return false }
+                value = percent
+                return true
+            }
+        }
+    }
 
     static var partialFolder: URL { URL.cachesDirectory.appending(path: "Radar") }
 
     func download(_ book: RemoteBook, from peerID: String, peerName: String) {
+        if let hash = book.contentHash, Self.libraryHas(hash: hash) {
+            states[book.id] = nil
+            items[book.id] = nil
+            return
+        }
         items[book.id] = Item(book: book, peerID: peerID, peerName: peerName)
         start(book.id)
     }
@@ -39,6 +64,12 @@ final class RadarDownloads {
         for (id, item) in items where states[id] == .paused && nearbyIDs.contains(item.peerID) {
             start(id)
         }
+    }
+
+    private static func libraryHas(hash: String) -> Bool {
+        var descriptor = FetchDescriptor<Book>(predicate: #Predicate { $0.contentHash == hash })
+        descriptor.fetchLimit = 1
+        return ((try? LibraryStore.shared.context.fetchCount(descriptor)) ?? 0) > 0
     }
 
     private func start(_ id: String) {
@@ -54,18 +85,32 @@ final class RadarDownloads {
     private func run(_ item: Item) async {
         let fm = FileManager.default
         let book = item.book
+        let token = UUID()
+        tokens[book.id] = token
         try? fm.createDirectory(at: Self.partialFolder, withIntermediateDirectories: true)
         let partial = Self.partialFolder.appending(path: "\(item.peerID)-\(book.id).part")
         let total = Double(max(book.fileSize, 1))
+        var shortfall: Int64?
         do {
+            let partialSize = ((try? fm.attributesOfItem(atPath: partial.path))?[.size] as? NSNumber)?.int64Value ?? 0
+            let needed = max(book.fileSize - partialSize, 0) + book.fileSize
+            let values = try? URL.cachesDirectory.resourceValues(forKeys: [.volumeAvailableCapacityForImportantUsageKey])
+            if let available = values?.volumeAvailableCapacityForImportantUsage, needed > available {
+                shortfall = needed - available
+                throw LocalFailure.noSpace(needed - available)
+            }
+
             let session = try await PeerService.shared.openSession(to: item.peerID)
             let expected: String
+            let throttle = Throttle()
+            let id = book.id
             do {
-                expected = try await RadarClient.download(session, bookID: book.id, expectedSize: book.fileSize, to: partial) { written in
+                expected = try await RadarClient.download(session, bookID: id, expectedSize: book.fileSize, to: partial) { written in
+                    let fraction = min(Double(written) / total, 1)
+                    guard throttle.changed(to: Int(fraction * 100)) else { return }
                     Task { @MainActor in
-                        if case .downloading? = self.states[book.id] {
-                            self.states[book.id] = .downloading(min(Double(written) / total, 1))
-                        }
+                        guard self.tokens[id] == token, case .downloading? = self.states[id] else { return }
+                        self.states[id] = .downloading(fraction)
                     }
                 }
             } catch {
@@ -79,48 +124,72 @@ final class RadarDownloads {
             let folder = fm.temporaryDirectory.appending(path: UUID().uuidString)
             try fm.createDirectory(at: folder, withIntermediateDirectories: true)
             defer { try? fm.removeItem(at: folder) }
-            let file = folder.appending(path: Self.safeFileName(book.fileName))
+            let file = folder.appending(path: Self.safeFileName(for: book))
             try fm.moveItem(at: partial, to: file)
             let imported = await LibraryStore.shared.importFiles([file])
-            if let local = imported.first {
-                local.contentHash = actual
-                if local.progress == 0 {
-                    local.progress = book.progress
-                    local.locatorJSON = book.locatorJSON
-                }
-                try? LibraryStore.shared.context.save()
+            guard let local = imported.first else { throw LocalFailure.notAdded }
+            local.contentHash = actual
+            if local.progress == 0 {
+                local.progress = book.progress
+                local.locatorJSON = book.locatorJSON
             }
+            try? LibraryStore.shared.context.save()
             items[book.id] = nil
             states[book.id] = nil
         } catch {
-            let state = Self.state(for: error, peerName: item.peerName)
+            guard tokens[book.id] == token else { return }
+            let state = Self.state(for: error, peerName: item.peerName, bookSize: book.fileSize, shortfall: shortfall)
             states[book.id] = state
             if case .failed = state {
-                items[book.id] = nil
                 try? fm.removeItem(at: partial)
             }
         }
     }
 
+    private static func noSpaceMessage(_ bytes: Int64) -> String {
+        let formatted = ByteCountFormatter.string(fromByteCount: bytes, countStyle: .file)
+        return String(localized: "Not enough free space. Free up \(formatted) and try again.")
+    }
+
     /// A lost connection pauses; everything else fails with a message.
-    private static func state(for error: Error, peerName: String) -> State {
+    private static func state(for error: Error, peerName: String, bookSize: Int64, shortfall: Int64?) -> State {
+        if case LocalFailure.noSpace(let bytes) = error { return .failed(noSpaceMessage(bytes)) }
+        if case LocalFailure.notAdded = error {
+            return .failed(String(localized: "Lukusali could not add this book to the library."))
+        }
         let nsError = error as NSError
         if (nsError.domain == NSCocoaErrorDomain && nsError.code == NSFileWriteOutOfSpaceError)
             || (nsError.domain == NSPOSIXErrorDomain && nsError.code == Int(ENOSPC)) {
-            return .failed(String(localized: "Not enough free space for this book."))
+            return .failed(noSpaceMessage(shortfall ?? bookSize))
+        }
+        if error is NWError || error is URLError { return .paused }
+        if nsError.domain == NSPOSIXErrorDomain {
+            let network: Set<Int32> = [ECONNRESET, ECONNREFUSED, ETIMEDOUT, ENETDOWN, ENETUNREACH, EHOSTUNREACH, EPIPE, ENOTCONN]
+            if network.contains(Int32(nsError.code)) { return .paused }
         }
         switch error {
+        case RadarError.closed, RadarError.cancelled, RadarError.peer(.busy, _), RadarError.peer(.failed, _):
+            return .paused
+        case RadarError.notLinked, RadarError.unknownPeer:
+            return .failed(String(localized: "\(peerName) is no longer linked. Link it again in Devices."))
         case RadarError.peer(.notFound, _):
             return .failed(String(localized: "This book is no longer on \(peerName)."))
         case RadarError.hashMismatch, RadarError.protocolViolation, RadarError.peer(.badRequest, _):
             return .failed(String(localized: "The book arrived damaged. Try again."))
         default:
-            return .paused
+            return .failed(String(localized: "The book could not be saved. Try again."))
         }
     }
 
-    private static func safeFileName(_ name: String) -> String {
-        let cleaned = name.replacingOccurrences(of: "/", with: "-").replacingOccurrences(of: ":", with: "-")
-        return cleaned.isEmpty ? "Book" : cleaned
+    private static func safeFileName(for book: RemoteBook) -> String {
+        var name = (book.fileName as NSString).lastPathComponent
+            .replacingOccurrences(of: "/", with: "-")
+            .replacingOccurrences(of: ":", with: "-")
+        while name.hasPrefix(".") { name.removeFirst() }
+        name = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        if name.isEmpty || name == "." || name == ".." || (name as NSString).pathExtension.isEmpty {
+            return "Book.\(book.format)"
+        }
+        return name
     }
 }
