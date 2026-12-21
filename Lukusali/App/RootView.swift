@@ -79,7 +79,7 @@ struct RootView: View {
 
     #if os(macOS)
     private var split: some View {
-        NavigationSplitView {
+        NavigationSplitView(columnVisibility: .constant(.all)) {
             MacSidebar(selection: $selection, footer: nil)
         } detail: {
             NavigationStack {
@@ -94,6 +94,7 @@ struct RootView: View {
             // A new stack per destination, so navigation inside one tab does not leak into another.
             .id(selection)
         }
+        .onAppear { if selection == .settings { selection = .library } }
     }
     #endif
 

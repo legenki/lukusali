@@ -21,7 +21,12 @@ struct LukusaliApp: App {
             RootView()
         }
         .modelContainer(container)
-        .commands { LibraryCommands() }
+        .commands {
+            LibraryCommands()
+            #if os(macOS)
+            CommandGroup(replacing: .sidebar) {}
+            #endif
+        }
 
         #if os(macOS)
         WindowGroup("Reader", id: "reader", for: ReaderRequest.self) { $request in

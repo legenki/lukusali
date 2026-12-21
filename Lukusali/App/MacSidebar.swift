@@ -41,6 +41,17 @@ struct MacSidebar: View {
         }
         .padding(.vertical, 3)
         .tag(tab)
+        .listRowBackground(
+            RoundedRectangle(cornerRadius: 10, style: .continuous)
+                .fill(selection == tab ? ReadingRoom.accent.opacity(0.14) : .clear)
+                .overlay {
+                    if selection == tab {
+                        RoundedRectangle(cornerRadius: 10, style: .continuous)
+                            .strokeBorder(ReadingRoom.accent.opacity(0.35), lineWidth: 1)
+                    }
+                }
+                .padding(.horizontal, 6)
+        )
     }
 }
 #endif
