@@ -1,5 +1,6 @@
 import SwiftUI
 import SwiftData
+import UniformTypeIdentifiers
 
 enum LibrarySort: String, CaseIterable, Identifiable {
     case recent, added, title, author, progress, size
@@ -17,7 +18,39 @@ enum LibrarySort: String, CaseIterable, Identifiable {
 }
 
 enum LibraryFilter: Hashable {
-    case all, favorites, unread, reading, finished, format(BookFormat), tag(String)
+    case all, shelf(LibraryShelf), format(BookFormat), tag(String)
+}
+
+extension Book: ShelfBook {}
+
+extension LibraryShelf {
+    var title: LocalizedStringKey {
+        switch self {
+        case .continueReading: "Continue Reading"
+        case .favorites: "Favorites"
+        case .notStarted: "Not Started"
+        case .finished: "Finished"
+        }
+    }
+}
+
+/// The Import Files and Add Folder pickers, attached once at the root so a request opens exactly one picker.
+struct LibraryImporters: ViewModifier {
+    @State private var library = LibraryStore.shared
+
+    func body(content: Content) -> some View {
+        content
+            .fileImporter(isPresented: $library.showImporter, allowedContentTypes: BookFormat.importableTypes,
+                          allowsMultipleSelection: true) { result in
+                if case .success(let urls) = result { Task { _ = await library.importFiles(urls) } }
+            }
+            // A second file importer on the same view is ignored, so this one hangs off a background view.
+            .background {
+                Color.clear.fileImporter(isPresented: $library.showFolderPicker, allowedContentTypes: [.folder]) { result in
+                    if case .success(let url) = result { Task { await library.addFolder(url) } }
+                }
+            }
+    }
 }
 
 struct LibraryView: View {
@@ -28,40 +61,41 @@ struct LibraryView: View {
     @AppStorage("library.ascending") private var ascending = false
     @State private var filter: LibraryFilter = .all
     @State private var search = ""
-    @State private var showImporter = false
     @State private var showSettings = false
     @Environment(\.horizontalSizeClass) private var sizeClass
 
     var title: LocalizedStringKey = "Library"
+    /// Set when the view shows one shelf as a grid; that view has no shelves and no Filter control.
     var fixedFilter: LibraryFilter?
 
+    private var query: String { search.trimmingCharacters(in: .whitespaces) }
+    private var showsShelves: Bool { fixedFilter == nil && query.isEmpty }
+
     var body: some View {
-        let items = filtered
         Group {
             if books.isEmpty {
                 ContentUnavailableView {
                     Label("Your Library Is Empty", systemImage: "books.vertical")
                 } description: {
-                    Text("Import PDF, EPUB, FB2, MOBI, TXT, RTF, DOCX, HTML or CBZ files, add a folder, or download free books from a catalog.")
+                    Text("Import PDF, EPUB, FB2, MOBI, DjVu, TXT, RTF, DOCX, HTML or CBZ files, or add a folder.")
                 } actions: {
-                    Button("Import Books") { showImporter = true }.buttonStyle(.glassProminent)
+                    Button("Import Books") { library.showImporter = true }.buttonStyle(.glassProminent)
+                    Button("Add Folder") { library.showFolderPicker = true }.buttonStyle(.glass)
                 }
-            } else if items.isEmpty {
-                ContentUnavailableView.search(text: search)
-            } else if grid {
-                BookGrid(books: items)
             } else {
-                BookList(books: items)
+                ScrollView {
+                    VStack(alignment: .leading, spacing: 28) {
+                        if showsShelves { shelves }
+                        allBooks(filtered)
+                    }
+                    .padding(.vertical)
+                }
             }
         }
         .navigationTitle(title)
         .searchable(text: $search, prompt: "Title, author or tag")
         .refreshable { await library.scanAll() }
         .toolbar { toolbar }
-        .fileImporter(isPresented: $showImporter, allowedContentTypes: BookFormat.importableTypes, allowsMultipleSelection: true) { result in
-            if case .success(let urls) = result { Task { _ = await library.importFiles(urls) } }
-        }
-        .onChange(of: library.showImporter) { _, v in if v { showImporter = true; library.showImporter = false } }
         .dropDestination(for: URL.self) { urls, _ in
             Task { _ = await library.importFiles(urls.filter(\.isFileURL)) }
             return true
@@ -93,6 +127,107 @@ struct LibraryView: View {
         } message: { Text(library.lastError ?? "") }
     }
 
+    // MARK: Shelves
+
+    @ViewBuilder
+    private var shelves: some View {
+        if let row = LibraryShelf.continueReading.row(from: books) {
+            VStack(alignment: .leading, spacing: 10) {
+                Text(LibraryShelf.continueReading.title).font(.title2.bold()).padding(.horizontal)
+                ShelfScroller(books: row.books) { ContinueReadingCell(book: $0) }
+            }
+        }
+        ForEach([LibraryShelf.favorites, .notStarted, .finished]) { shelf in
+            if let row = shelf.row(from: books) {
+                VStack(alignment: .leading, spacing: 10) {
+                    NavigationLink {
+                        LibraryView(title: shelf.title, fixedFilter: .shelf(shelf))
+                    } label: {
+                        HStack(alignment: .firstTextBaseline, spacing: 6) {
+                            Text(shelf.title).font(.title2.bold())
+                            Text("\(row.total)").font(.title3).foregroundStyle(.secondary)
+                            Image(systemName: "chevron.right").font(.subheadline.weight(.semibold)).foregroundStyle(.secondary)
+                        }
+                        .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .padding(.horizontal)
+                    ShelfScroller(books: row.books) { BookGridCell(book: $0).frame(width: 110) }
+                }
+            }
+        }
+    }
+
+    // MARK: All Books
+
+    private func allBooks(_ items: [Book]) -> some View {
+        VStack(alignment: .leading, spacing: 12) {
+            HStack {
+                if fixedFilter == nil { Text("All Books").font(.title2.bold()) }
+                Spacer()
+                controls
+            }
+            .padding(.horizontal)
+            if items.isEmpty {
+                Group {
+                    if query.isEmpty {
+                        ContentUnavailableView("No Books", systemImage: "line.3.horizontal.decrease",
+                                               description: Text("No books match this filter."))
+                    } else {
+                        ContentUnavailableView.search(text: query)
+                    }
+                }
+                .frame(maxWidth: .infinity)
+                .padding(.top, 40)
+            } else if grid {
+                BookGridContent(books: items).padding(.horizontal)
+            } else {
+                BookListContent(books: items)
+            }
+        }
+    }
+
+    private var controls: some View {
+        HStack(spacing: 8) {
+            Menu {
+                Picker("Sort By", selection: $sort) {
+                    ForEach(LibrarySort.allCases) { Text($0.title).tag($0) }
+                }
+                Toggle("Ascending", isOn: $ascending)
+            } label: {
+                Label("Sort", systemImage: "arrow.up.arrow.down")
+            }
+            if fixedFilter == nil {
+                Menu {
+                    Picker("Show", selection: $filter) {
+                        Text("All Books").tag(LibraryFilter.all)
+                        ForEach(LibraryShelf.allCases) { Text($0.title).tag(LibraryFilter.shelf($0)) }
+                        Divider()
+                        ForEach(presentFormats, id: \.self) { f in Text(f.displayName).tag(LibraryFilter.format(f)) }
+                        if !allTags.isEmpty {
+                            Divider()
+                            ForEach(allTags, id: \.self) { t in Text("#\(t)").tag(LibraryFilter.tag(t)) }
+                        }
+                    }
+                } label: {
+                    Label("Filter", systemImage: filter == .all ? "line.3.horizontal.decrease.circle"
+                                                                : "line.3.horizontal.decrease.circle.fill")
+                }
+            }
+            Picker("View", selection: $grid) {
+                Label("Grid", systemImage: "square.grid.2x2").tag(true)
+                Label("List", systemImage: "list.bullet").tag(false)
+            }
+            .pickerStyle(.segmented)
+            .fixedSize()
+        }
+        .labelStyle(.iconOnly)
+        .menuIndicator(.hidden)
+        .buttonStyle(.glass)
+    }
+
+    // MARK: Toolbar
+
     @ToolbarContentBuilder
     private var toolbar: some ToolbarContent {
         #if os(iOS)
@@ -102,37 +237,14 @@ struct LibraryView: View {
             }
         }
         #endif
-        ToolbarItemGroup(placement: .primaryAction) {
-            Button { showImporter = true } label: { Label("Import", systemImage: "plus") }
-                .keyboardShortcut("o", modifiers: .command)
-            Menu {
-                Picker("View", selection: $grid) {
-                    Label("Grid", systemImage: "square.grid.2x2").tag(true)
-                    Label("List", systemImage: "list.bullet").tag(false)
+        if fixedFilter == nil {
+            ToolbarItem(placement: .primaryAction) {
+                Menu {
+                    Button { library.showImporter = true } label: { Label("Import Files…", systemImage: "doc.badge.plus") }
+                    Button { library.showFolderPicker = true } label: { Label("Add Folder…", systemImage: "folder.badge.plus") }
+                } label: {
+                    Label("Add", systemImage: "plus")
                 }
-                Picker("Sort By", selection: $sort) {
-                    ForEach(LibrarySort.allCases) { Text($0.title).tag($0) }
-                }
-                Toggle("Ascending", isOn: $ascending)
-                if fixedFilter == nil {
-                    Picker("Show", selection: $filter) {
-                        Text("All Books").tag(LibraryFilter.all)
-                        Text("Favorites").tag(LibraryFilter.favorites)
-                        Text("Not Started").tag(LibraryFilter.unread)
-                        Text("Reading").tag(LibraryFilter.reading)
-                        Text("Finished").tag(LibraryFilter.finished)
-                        Divider()
-                        ForEach(presentFormats, id: \.self) { f in Text(f.displayName).tag(LibraryFilter.format(f)) }
-                        if !allTags.isEmpty {
-                            Divider()
-                            ForEach(allTags, id: \.self) { t in Text("#\(t)").tag(LibraryFilter.tag(t)) }
-                        }
-                    }
-                }
-                Divider()
-                Button { Task { await library.scanAll() } } label: { Label("Rescan Library", systemImage: "arrow.clockwise") }
-            } label: {
-                Label("Options", systemImage: "line.3.horizontal.decrease")
             }
         }
     }
@@ -148,18 +260,14 @@ struct LibraryView: View {
         var list = books
         switch fixedFilter ?? filter {
         case .all: break
-        case .favorites: list = list.filter(\.isFavorite)
-        case .unread: list = list.filter { $0.progress == 0 }
-        case .reading: list = list.filter { $0.progress > 0 && !$0.isFinished }
-        case .finished: list = list.filter(\.isFinished)
+        case .shelf(let shelf): list = list.filter { shelf.contains($0) }
         case .format(let f): list = list.filter { $0.format == f }
         case .tag(let t): list = list.filter { $0.tags.contains(t) }
         }
-        let q = search.trimmingCharacters(in: .whitespaces)
-        if !q.isEmpty {
+        if !query.isEmpty {
             list = list.filter {
-                $0.title.localizedCaseInsensitiveContains(q) || $0.author.localizedCaseInsensitiveContains(q)
-                    || $0.tags.contains { $0.localizedCaseInsensitiveContains(q) } || ($0.series?.localizedCaseInsensitiveContains(q) ?? false)
+                $0.title.localizedCaseInsensitiveContains(query) || $0.author.localizedCaseInsensitiveContains(query)
+                    || $0.tags.contains { $0.localizedCaseInsensitiveContains(query) } || ($0.series?.localizedCaseInsensitiveContains(query) ?? false)
             }
         }
         list.sort { a, b in
@@ -180,17 +288,61 @@ struct LibraryView: View {
 
 // MARK: - Grid & list
 
-struct BookGrid: View {
+/// A horizontal row of books on a shelf.
+struct ShelfScroller<Cell: View>: View {
+    let books: [Book]
+    @ViewBuilder let cell: (Book) -> Cell
+
+    var body: some View {
+        ScrollView(.horizontal) {
+            LazyHStack(alignment: .top, spacing: 16) {
+                ForEach(books) { cell($0) }
+            }
+            .padding(.horizontal)
+        }
+        .scrollIndicators(.hidden)
+    }
+}
+
+/// The cover grid, without its own scroll view, for the Library's single scroll view.
+struct BookGridContent: View {
     let books: [Book]
     var body: some View {
-        ScrollView {
-            LazyVGrid(columns: [GridItem(.adaptive(minimum: 104, maximum: 180), spacing: 18, alignment: .top)], spacing: 26) {
-                ForEach(books) { book in
-                    BookGridCell(book: book)
-                }
-            }
-            .padding()
+        LazyVGrid(columns: [GridItem(.adaptive(minimum: 104, maximum: 180), spacing: 18, alignment: .top)], spacing: 26) {
+            ForEach(books) { BookGridCell(book: $0) }
         }
+    }
+}
+
+/// The list layout, without its own scroll view, for the Library's single scroll view.
+struct BookListContent: View {
+    let books: [Book]
+    var body: some View {
+        LazyVStack(alignment: .leading, spacing: 0) {
+            ForEach(books) { book in
+                BookRow(book: book).padding(.horizontal).padding(.vertical, 8)
+                Divider().padding(.leading, 76)
+            }
+        }
+    }
+}
+
+/// A larger cover on the Continue Reading shelf, with its progress.
+struct ContinueReadingCell: View {
+    let book: Book
+    var body: some View {
+        Button { ReaderRouter.shared.open(book) } label: {
+            VStack(alignment: .leading, spacing: 6) {
+                BookCoverView(book: book).accessibilityHidden(true)
+                ProgressView(value: book.progress)
+                Text(Formatters.percent(book.progress)).font(.caption.monospacedDigit()).foregroundStyle(.secondary)
+                Text(book.title).font(.footnote.weight(.semibold)).lineLimit(2)
+            }
+            .frame(width: 150)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .contextMenu { BookMenu(book: book) }
     }
 }
 

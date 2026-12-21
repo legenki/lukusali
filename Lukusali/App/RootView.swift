@@ -108,6 +108,7 @@ struct RootView: View {
         .frame(minWidth: 720, minHeight: 480)
         #endif
         .modifier(TagPromptModifier())
+        .modifier(LibraryImporters())
         .modifier(RadarLinkingModifier())
         .onOpenURL { url in Task { await library.importAndOpen(url) } }
         .task { WebViewPool.warmUp(); await library.scanAll() }

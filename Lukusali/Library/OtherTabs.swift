@@ -248,7 +248,6 @@ struct FoldersView: View {
         .fileImporter(isPresented: $showPicker, allowedContentTypes: [.folder]) { result in
             if case .success(let url) = result { Task { await library.addFolder(url) } }
         }
-        .onChange(of: library.showFolderPicker) { _, v in if v { showPicker = true; library.showFolderPicker = false } }
     }
 }
 
