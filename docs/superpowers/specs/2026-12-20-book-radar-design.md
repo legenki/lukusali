@@ -60,9 +60,9 @@ Every later connection starts with a greeting in which both devices send a rando
 
 Frames are length-prefixed (4-byte big-endian length). A frame holds a record: a tag byte, then a JSON message or a binary file chunk. Linking messages and `hello` are unencrypted; everything after `hello` is sealed.
 
-**Limits.** An unencrypted frame (the first message, the greeting, linking) may be at most 64 KiB; a sealed frame at most 16 MiB. A device serves at most 4 sessions to one linked device and 16 in all, and closes a session whose first sealed request does not arrive within 15 seconds.
+**Limits.** An unencrypted frame (the first message, the greeting, linking) may be at most 64 KiB; a sealed frame at most 16 MiB. A device serves at most 4 sessions to one linked device and 16 in all; a session over the cap gets `error(busy)` and is closed. A session whose first sealed request does not arrive within 15 seconds is closed. A client runs at most 2 downloads from one device at a time; the rest wait as paused and start as running ones end. TCP keepalive (idle 10 s, interval 5 s, 3 probes) drops sessions of a device that walked away.
 
-**Discovery.** The Bonjour service `_lukusali._tcp` has a random instance name per launch. Its TXT record has `id` (the device's random ID, so linked devices recognise each other) and `v`; only while linking it also has `name` and `link=1`. Linked devices are shown by the name saved with the link.
+**Discovery.** The Bonjour service `_lukusali._tcp` has a random instance name kept for the installation (next to the device ID). When several endpoints are known for one `id`, a session tries each in turn. The TXT record is set again only when the linking state changes. It has `id` (the device's random ID, so linked devices recognise each other) and `v`; only while linking it also has `name` and `link=1`. Linked devices are shown by the name saved with the link.
 
 - `hello`: device ID, device name, protocol version and a random nonce (starts at 1; a peer with a higher major version is shown as "update Lukusali"). The book count comes from `list`.
 - `listRequest` / `list`: for each book its ID, title, author, format, file size, reading position (`locatorJSON`, progress) and content hash.
