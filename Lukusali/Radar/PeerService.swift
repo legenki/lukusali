@@ -25,6 +25,24 @@ final class PeerService {
     private(set) var isLinking = false
     private(set) var codePrompt: CodePrompt?
     private(set) var localNetworkDenied = false
+    /// The device this one is joining (`startJoin(to:)`), until the join ends or is cancelled here.
+    private(set) var joiningPeerName: String?
+    /// True after the person tapped Codes Match, until the other device answers or linking ends.
+    private(set) var awaitingPeerConfirmation = false
+    /// The device named in the last code prompt, for the "waiting to confirm" text.
+    private(set) var confirmingPeerName: String?
+    /// How the last linking attempt ended, shown until the person dismisses it. Not set when they cancelled here.
+    private(set) var linkResult: LinkResult?
+
+    enum LinkResult: Equatable {
+        case linked(String)
+        case failed(String)
+    }
+
+    /// True while any linking UI should be on screen.
+    var showsLinking: Bool {
+        isLinking || codePrompt != nil || joiningPeerName != nil || awaitingPeerConfirmation || linkResult != nil
+    }
 
     @ObservationIgnored let me: DeviceInfo
     @ObservationIgnored private let store: any LinkedDeviceStore
@@ -39,6 +57,8 @@ final class PeerService {
     private var isHostingLink: Bool { hosting != nil }
     /// Joins in progress (`link(with:)`); while any runs, incoming linking requests are refused.
     @ObservationIgnored private var joinsInProgress = 0
+    /// The join started by `startJoin(to:)`. The ID lets a cancelled join finish without touching newer state.
+    @ObservationIgnored private var joinTask: (id: UUID, task: Task<Void, Never>)?
     /// Sessions this device is serving, by client device id, so unlinking or stopping can hang up on them.
     @ObservationIgnored private var servedSessions: [String: [SecureSession]] = [:]
     /// Accepted connections that have not yet said who they are.
@@ -100,7 +120,9 @@ final class PeerService {
         restartDelay = Self.initialRestartDelay
         stopNetworking()
         isLinking = false
+        cancelJoin()
         answerCode(false)
+        awaitingPeerConfirmation = false
         if let hosting { endHosting(hosting) }
         let sessions = servedSessions.values.flatMap { $0 }
         servedSessions = [:]
@@ -250,13 +272,37 @@ final class PeerService {
             }
         }
         attempt.flow = flow
-        let device = try await flow.value
+        let device: LinkedDevice
+        do {
+            device = try await flow.value
+        } catch {
+            // Only an attempt the person confirmed here and did not cancel here gets a failure note.
+            if awaitingPeerConfirmation && hosting === attempt {
+                awaitingPeerConfirmation = false
+                linkResult = .failed(Self.failureMessage(error, peerName: joiner.name))
+            }
+            throw error
+        }
         await transport.close()
         guard hosting === attempt else { throw RadarError.cancelled }
         hosting = nil
-        try store.save(device)
+        awaitingPeerConfirmation = false
+        do {
+            try store.save(device)
+        } catch {
+            linkResult = .failed(Self.failureMessage(error, peerName: device.name))
+            throw error
+        }
         linked = store.all()
+        linkResult = .linked(device.name)
         stopLinking()
+    }
+
+    static func failureMessage(_ error: any Error, peerName: String) -> String {
+        if case RadarError.cancelled = error {
+            return String(localized: "Linking was cancelled. If the codes did not match, someone else may have tried to link. Start again on \(peerName).")
+        }
+        return String(localized: "Could not link with \(peerName). Keep both devices close together and try again.")
     }
 
     private func hostReachedPrompt(_ attempt: HostingAttempt) {
@@ -274,6 +320,10 @@ final class PeerService {
 
     /// Ends a hosted attempt: cancelling the flow dismisses its prompt, closing the transport fails its receives.
     private func endHosting(_ attempt: HostingAttempt) {
+        if hosting === attempt, awaitingPeerConfirmation {
+            awaitingPeerConfirmation = false
+            linkResult = .failed(Self.failureMessage(RadarError.cancelled, peerName: confirmingPeerName ?? ""))
+        }
         attempt.deadline?.cancel()
         attempt.flow?.cancel()
         if hosting === attempt { hosting = nil }
@@ -314,6 +364,8 @@ final class PeerService {
                 }
                 codeAnswer = (id, continuation)
                 codePrompt = CodePrompt(code: code, peerName: peerName)
+                confirmingPeerName = peerName
+                awaitingPeerConfirmation = false
             }
         } onCancel: {
             Task { @MainActor in self.finishPrompt(id, answer: false) }
@@ -329,7 +381,13 @@ final class PeerService {
     }
 
     func answerCode(_ match: Bool) {
+        if match && codeAnswer != nil { awaitingPeerConfirmation = true }
         finishPrompt(nil, answer: match)
+    }
+
+    /// Clears the note about how the last linking attempt ended.
+    func dismissLinkResult() {
+        linkResult = nil
     }
 
     // MARK: Browsing
@@ -410,8 +468,44 @@ final class PeerService {
     func stopLinking() {
         isLinking = false
         answerCode(false)
+        // Stopped here: no failure note for the hosted attempt.
+        awaitingPeerConfirmation = false
         if let hosting { endHosting(hosting) }
         listener?.service = advertisedService()
+    }
+
+    /// Joins `peer` in the background, keeping `joiningPeerName` and `linkResult` up to date. One join at a time.
+    func startJoin(to peer: NearbyPeer) {
+        guard joinTask == nil else { return }
+        let id = UUID()
+        linkResult = nil
+        joiningPeerName = peer.name
+        let task = Task {
+            let result: LinkResult
+            do {
+                try await link(with: peer)
+                result = .linked(peer.name)
+            } catch {
+                result = .failed(Self.failureMessage(error, peerName: peer.name))
+            }
+            // A join cancelled here has already cleared its state and shows no note.
+            guard joinTask?.id == id else { return }
+            joinTask = nil
+            joiningPeerName = nil
+            awaitingPeerConfirmation = false
+            linkResult = result
+        }
+        joinTask = (id, task)
+    }
+
+    /// Cancels the join started here; its prompt is answered with false and no note is shown.
+    func cancelJoin() {
+        guard let join = joinTask else { return }
+        joinTask = nil
+        joiningPeerName = nil
+        awaitingPeerConfirmation = false
+        join.task.cancel()
+        answerCode(false)
     }
 
     /// Links with a device that is waiting in Link Device. Both devices show the same code for the person to compare.

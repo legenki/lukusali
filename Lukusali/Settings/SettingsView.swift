@@ -30,6 +30,7 @@ struct SettingsView: View {
     @State private var message: String?
     @State private var confirmReset = false
     @State private var radar = PeerService.shared
+    @State private var unlinking: LinkedDevice?
 
     var body: some View {
         Form {
@@ -75,9 +76,17 @@ struct SettingsView: View {
                 }
                 ForEach(radar.linked) { link in
                     LabeledContent(link.name) {
-                        Button("Unlink", role: .destructive) { radar.unlink(link.id) }
+                        Button("Unlink", role: .destructive) { unlinking = link }
                     }
                 }
+            }
+            .confirmationDialog("Unlink \(unlinking?.name ?? "")?",
+                                isPresented: Binding(get: { unlinking != nil }, set: { if !$0 { unlinking = nil } }),
+                                titleVisibility: .visible,
+                                presenting: unlinking) { link in
+                Button("Unlink", role: .destructive) { radar.unlink(link.id) }
+            } message: { link in
+                Text("\(link.name) will no longer be able to see this library, and you will need to link again to see its books.")
             }
             Section("Backup") {
                 Button { makeBackup() } label: { Label("Export Settings…", systemImage: "square.and.arrow.up") }

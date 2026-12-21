@@ -37,6 +37,7 @@ struct LukusaliApp: App {
         Settings {
             NavigationStack { SettingsView() }
                 .frame(width: 520, height: 640)
+                .modifier(RadarLinkingModifier())
         }
         .modelContainer(container)
         #endif

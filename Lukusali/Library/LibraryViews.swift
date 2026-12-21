@@ -85,6 +85,7 @@ struct LibraryView: View {
                     ToolbarItem(placement: .confirmationAction) { Button("Done") { showSettings = false } }
                 }
             }
+            .modifier(RadarLinkingModifier())
         }
         #endif
         .alert("Error", isPresented: Binding(get: { library.lastError != nil }, set: { if !$0 { library.lastError = nil } })) {

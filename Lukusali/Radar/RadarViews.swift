@@ -10,7 +10,6 @@ import UIKit
 
 struct DevicesView: View {
     @State private var radar = PeerService.shared
-    @State private var errorMessage: String?
 
     var body: some View {
         List {
@@ -43,7 +42,8 @@ struct DevicesView: View {
             if !ready.isEmpty {
                 Section("Ready to Link") {
                     ForEach(ready) { peer in
-                        Button { join(peer) } label: { Label("Link with \(peer.name)", systemImage: "link") }
+                        Button { radar.startJoin(to: peer) } label: { Label("Link with \(peer.name)", systemImage: "link") }
+                            .disabled(radar.joiningPeerName != nil)
                     }
                 }
             }
@@ -52,30 +52,39 @@ struct DevicesView: View {
         .toolbar {
             ToolbarItem {
                 Button { radar.startLinking() } label: { Label("Link Device", systemImage: "plus") }
+                    .disabled(radar.joiningPeerName != nil)
             }
-        }
-        .sheet(isPresented: Binding(get: { radar.isLinking || radar.codePrompt != nil },
-                                    set: { if !$0 { radar.stopLinking(); radar.answerCode(false) } })) {
-            LinkingSheet()
-        }
-        .alert("Linking Failed", isPresented: Binding(get: { errorMessage != nil }, set: { if !$0 { errorMessage = nil } })) {
-            Button("OK") {}
-        } message: {
-            Text(errorMessage ?? "")
         }
         .onAppear { radar.start() }
     }
+}
 
-    private func join(_ peer: PeerService.NearbyPeer) {
-        Task {
-            do {
-                try await radar.link(with: peer)
-            } catch RadarError.cancelled {
-                errorMessage = String(localized: "Linking was cancelled. If the codes did not match, someone else may have tried to link. Start again on \(peer.name).")
-            } catch {
-                errorMessage = String(localized: "Could not link with \(peer.name). Keep both devices close together and try again.")
+/// The linking-sheet presenters in one scene, innermost last. A sheet cannot present over another sheet,
+/// so only the innermost presenter (for example the Settings sheet on iPhone) shows the linking sheet.
+@Observable
+final class RadarLinkingScope {
+    var presenters: [UUID] = []
+}
+
+/// Presents the one linking sheet for a scene, whichever view started linking. Put it on the scene's root
+/// and on any sheet from which Devices can be reached.
+struct RadarLinkingModifier: ViewModifier {
+    @Environment(RadarLinkingScope.self) private var inherited: RadarLinkingScope?
+    @State private var own = RadarLinkingScope()
+    @State private var id = UUID()
+    @State private var radar = PeerService.shared
+
+    func body(content: Content) -> some View {
+        let scope = inherited ?? own
+        let isPresenter = scope.presenters.last == id
+        content
+            .sheet(isPresented: Binding(get: { radar.showsLinking && isPresenter },
+                                        set: { if !$0 && scope.presenters.last == id && radar.showsLinking { LinkingSheet.cancel(radar) } })) {
+                LinkingSheet()
             }
-        }
+            .onAppear { if !scope.presenters.contains(id) { scope.presenters.append(id) } }
+            .onDisappear { scope.presenters.removeAll { $0 == id } }
+            .environment(scope)
     }
 }
 
@@ -122,72 +131,123 @@ struct LocalNetworkDeniedView: View {
 
 // MARK: - Linking sheet
 
-/// Shown on both devices while linking: first a wait for the other device, then the code to compare.
+/// Shown on both devices while linking: a wait for the other device, the code to compare,
+/// a wait for the other device to confirm, then how it ended.
 struct LinkingSheet: View {
     @State private var radar = PeerService.shared
+
+    /// Cancels whatever linking is under way here, with no failure note.
+    static func cancel(_ radar: PeerService) {
+        radar.cancelJoin()
+        radar.answerCode(false)
+        radar.stopLinking()
+        radar.dismissLinkResult()
+    }
 
     var body: some View {
         NavigationStack {
             VStack(spacing: 20) {
-                if let prompt = radar.codePrompt {
-                    Text("Check that \(prompt.peerName) shows the same code")
-                        .font(.headline)
-                        .multilineTextAlignment(.center)
-                    Text("\(prompt.code.prefix(3)) \(prompt.code.suffix(3))")
-                        .font(.system(size: 48, weight: .semibold, design: .rounded))
-                        .monospacedDigit()
-                        .accessibilityLabel(prompt.code.map(String.init).joined(separator: " "))
-                    Text("Tap Codes Match on both devices. If the codes differ, tap Cancel.")
-                        .font(.callout)
-                        .foregroundStyle(.secondary)
-                        .multilineTextAlignment(.center)
-                } else {
-                    ProgressView()
-                    Text("On your other device, open Devices and choose “Link with \(radar.me.name)”.")
-                        .multilineTextAlignment(.center)
-                        .foregroundStyle(.secondary)
-                }
+                content
             }
             .padding(32)
             .frame(minWidth: 320, minHeight: 260)
             .navigationTitle("Link Device")
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button("Cancel") {
-                        radar.answerCode(false)
-                        radar.stopLinking()
-                    }
-                }
-                if radar.codePrompt != nil {
+                if radar.linkResult != nil {
                     ToolbarItem(placement: .confirmationAction) {
-                        Button("Codes Match") { radar.answerCode(true) }
+                        Button("Done") { radar.dismissLinkResult() }
+                    }
+                } else {
+                    ToolbarItem(placement: .cancellationAction) {
+                        Button("Cancel") { Self.cancel(radar) }
+                    }
+                    if radar.codePrompt != nil {
+                        ToolbarItem(placement: .confirmationAction) {
+                            Button("Codes Match") { radar.answerCode(true) }
+                        }
                     }
                 }
             }
         }
         .interactiveDismissDisabled()
     }
+
+    @ViewBuilder private var content: some View {
+        if let result = radar.linkResult {
+            switch result {
+            case .linked(let name):
+                Image(systemName: "checkmark.circle.fill")
+                    .font(.system(size: 48))
+                    .foregroundStyle(.green)
+                Text("Linked with \(name)")
+                    .font(.headline)
+                Text("You can now see the books on \(name) in Devices when both devices are close together.")
+                    .font(.callout)
+                    .foregroundStyle(.secondary)
+                    .multilineTextAlignment(.center)
+            case .failed(let message):
+                Image(systemName: "exclamationmark.triangle.fill")
+                    .font(.system(size: 48))
+                    .foregroundStyle(.orange)
+                Text("Linking Failed")
+                    .font(.headline)
+                Text(message)
+                    .font(.callout)
+                    .foregroundStyle(.secondary)
+                    .multilineTextAlignment(.center)
+            }
+        } else if let prompt = radar.codePrompt {
+            Text("Check that \(prompt.peerName) shows the same code")
+                .font(.headline)
+                .multilineTextAlignment(.center)
+            Text("\(prompt.code.prefix(3)) \(prompt.code.suffix(3))")
+                .font(.system(size: 48, weight: .semibold, design: .rounded))
+                .monospacedDigit()
+                .accessibilityLabel(prompt.code.map(String.init).joined(separator: " "))
+            Text("Tap Codes Match on both devices. If the codes differ, tap Cancel.")
+                .font(.callout)
+                .foregroundStyle(.secondary)
+                .multilineTextAlignment(.center)
+        } else if radar.awaitingPeerConfirmation {
+            ProgressView()
+            Text("Waiting for \(radar.confirmingPeerName ?? String(localized: "the other device")) to confirm…")
+                .multilineTextAlignment(.center)
+                .foregroundStyle(.secondary)
+        } else if let name = radar.joiningPeerName {
+            ProgressView()
+            Text("Connecting to \(name)…")
+                .multilineTextAlignment(.center)
+                .foregroundStyle(.secondary)
+        } else {
+            ProgressView()
+            Text("On your other device, open Devices and choose “Link with \(radar.me.name)”.")
+                .multilineTextAlignment(.center)
+                .foregroundStyle(.secondary)
+        }
+    }
 }
 
 // MARK: - Another device's library
 
-/// Loads covers one at a time over the browsing session.
+/// Loads covers one at a time over the browsing session, which the view's task owns.
 @Observable
 final class RemoteCoverLoader {
     private(set) var images: [String: CGImage] = [:]
+    /// Bumped on each attach, so cells that appeared before the session was ready ask again.
+    private(set) var generation = 0
     @ObservationIgnored private var session: SecureSession?
     @ObservationIgnored private var requested: Set<String> = []
-    @ObservationIgnored private var isClosed = false
     @ObservationIgnored private let gate = SerialGate()
 
-    /// Takes ownership of the session. Returns false, closing it, if the view has already gone away.
-    func attach(_ session: SecureSession) async -> Bool {
-        guard !isClosed else {
-            await session.close()
-            return false
-        }
+    func attach(_ session: SecureSession) {
         self.session = session
-        return true
+        // Covers that failed over an earlier session may be asked for again.
+        requested = Set(images.keys)
+        generation += 1
+    }
+
+    func detach(_ session: SecureSession) {
+        if self.session === session { self.session = nil }
     }
 
     func load(_ id: String) async {
@@ -196,16 +256,9 @@ final class RemoteCoverLoader {
         await gate.enter()
         let data = try? await RadarClient.cover(session, bookID: id)
         await gate.leave()
-        if let data, let image = ImageUtil.cgImage(from: data, maxPixel: 400) {
-            images[id] = image
-        }
-    }
-
-    func close() async {
-        isClosed = true
-        let session = session
-        self.session = nil
-        await session?.close()
+        guard let data else { return }
+        let image = await Task.detached(priority: .utility) { ImageUtil.cgImage(from: data, maxPixel: 400) }.value
+        if let image { images[id] = image }
     }
 }
 
@@ -217,6 +270,7 @@ struct DeviceLibraryView: View {
     @State private var books: [RemoteBook]?
     @State private var loadError: String?
     @State private var query = ""
+    @State private var localHashes: Set<String> = []
     @Query private var localBooks: [Book]
 
     private var shown: [RemoteBook] {
@@ -226,19 +280,18 @@ struct DeviceLibraryView: View {
     }
 
     var body: some View {
-        let local = Set(localBooks.compactMap(\.contentHash))
         ScrollView {
             LazyVGrid(columns: [GridItem(.adaptive(minimum: 104, maximum: 180), spacing: 18, alignment: .top)], spacing: 26) {
                 ForEach(shown) { book in
                     RemoteBookCell(book: book,
                                    peerName: name,
                                    cover: covers.images[book.id],
-                                   isInLibrary: book.contentHash.map { local.contains($0) } ?? false,
+                                   isInLibrary: book.contentHash.map { localHashes.contains($0) } ?? false,
                                    state: downloads.states[book.id],
                                    download: { downloads.download(book, from: peerID, peerName: name) },
                                    retry: { downloads.retry(book.id) },
                                    dismiss: { downloads.dismiss(book.id) })
-                        .task { await covers.load(book.id) }
+                        .task(id: covers.generation) { await covers.load(book.id) }
                 }
             }
             .padding()
@@ -254,30 +307,49 @@ struct DeviceLibraryView: View {
         }
         .searchable(text: $query, prompt: "Title or author")
         .navigationTitle(name)
-        .task { await load() }
-        .onDisappear { Task { await covers.close() } }
+        // A finished download adds a book (count) and clears its state; recompute the hashes only then.
+        .onChange(of: localBooks.count, initial: true) { refreshLocalHashes() }
+        .onChange(of: downloads.states.count) { refreshLocalHashes() }
+        .task { await browse() }
     }
 
-    private func load() async {
+    private func refreshLocalHashes() {
+        localHashes = Set(localBooks.compactMap(\.contentHash))
+    }
+
+    /// Opens the session, lists the books and keeps the session for covers until the view goes away;
+    /// it runs again, with a fresh session, when the view comes back.
+    private func browse() async {
+        loadError = nil
+        let session: SecureSession
         do {
-            let session = try await PeerService.shared.openSession(to: peerID)
-            guard await session.peer.version <= RadarProtocol.version else {
-                await session.close()
-                loadError = String(localized: "\(name) has a newer Lukusali. Update Lukusali on this device to see its books.")
-                return
-            }
-            let list: [RemoteBook]
-            do {
-                list = try await RadarClient.list(session)
-            } catch {
-                await session.close()
-                throw error
-            }
-            guard await covers.attach(session) else { return }
-            books = list
+            session = try await PeerService.shared.openSession(to: peerID)
         } catch {
-            loadError = String(localized: "Keep both devices close together with Lukusali open. If you unlinked this device on \(name), unlink it here too and link again.")
+            loadError = Self.unreachableMessage(name)
+            return
         }
+        defer {
+            covers.detach(session)
+            Task { await session.close() }
+        }
+        guard await session.peer.version <= RadarProtocol.version else {
+            loadError = String(localized: "\(name) has a newer Lukusali. Update Lukusali on this device to see its books.")
+            return
+        }
+        do {
+            books = try await RadarClient.list(session)
+        } catch {
+            if !Task.isCancelled { loadError = Self.unreachableMessage(name) }
+            return
+        }
+        covers.attach(session)
+        while !Task.isCancelled {
+            try? await Task.sleep(for: .seconds(3600))
+        }
+    }
+
+    private static func unreachableMessage(_ name: String) -> String {
+        String(localized: "Keep both devices close together with Lukusali open. If you unlinked this device on \(name), unlink it here too and link again.")
     }
 }
 
@@ -328,6 +400,7 @@ struct RemoteBookCell: View {
                     // Resumes on its own when the device comes back; this tries again now.
                     Button("Try Again", systemImage: "arrow.clockwise", action: retry)
                         .labelStyle(.iconOnly)
+                        .accessibilityLabel(Text("Try downloading \(book.title) again"))
                 }
                 .font(.caption)
             case .failed(let message):
@@ -335,8 +408,10 @@ struct RemoteBookCell: View {
                     Text(message).font(.caption2).foregroundStyle(.red)
                     HStack {
                         Button("Try Again", action: retry)
+                            .accessibilityLabel(Text("Try downloading \(book.title) again"))
                         Button("Dismiss", systemImage: "xmark", action: dismiss)
                             .labelStyle(.iconOnly)
+                            .accessibilityLabel(Text("Dismiss \(book.title)"))
                     }
                     .font(.caption)
                 }
