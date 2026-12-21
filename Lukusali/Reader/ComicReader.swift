@@ -2,12 +2,15 @@ import Foundation
 import SwiftUI
 
 @Observable
-final class ComicReaderController: ReaderEngine {
+final class ComicReaderController: ReaderEngine, PageCleanupTarget {
     let book: ComicBook
     var pageIndex = 0
     var selection: TextSelection?
     var rtl = false
     var scrollTarget: Int?
+    /// Bumped when page cleanup changes, so visible pages load again.
+    var renderGeneration = 0
+    @ObservationIgnored private(set) var cleanup = PageCleanupSettings.off
     @ObservationIgnored private var settings = ReaderSettings()
     @ObservationIgnored private var autoTask: Task<Void, Never>?
     @ObservationIgnored private var cache = NSCache<NSNumber, ImageBox>()
@@ -38,6 +41,13 @@ final class ComicReaderController: ReaderEngine {
 
     func applySettings(_ s: ReaderSettings) { settings = s; rtl = s.comicRTL }
 
+    func applyPageCleanup(_ settings: PageCleanupSettings) {
+        guard settings != cleanup else { return }
+        cleanup = settings
+        cache.removeAllObjects()
+        renderGeneration += 1
+    }
+
     func image(at index: Int, maxPixel: Int = 2600) async -> CGImage? {
         if let hit = cache.object(forKey: NSNumber(value: index)) { return hit.image }
         guard index >= 0, index < pageCount else { return nil }
@@ -45,10 +55,12 @@ final class ComicReaderController: ReaderEngine {
         try? await Task.sleep(for: .milliseconds(50))
         if Task.isCancelled || abs(index - pageIndex) > 2 { return nil }
         let source = book.source
+        let settings = cleanup
         let img = await Task.detached(priority: .userInitiated) { () -> CGImage? in
-            source.image(at: index, maxPixel: maxPixel)
+            source.image(at: index, maxPixel: maxPixel).map { PageCleaner.clean($0, settings) }
         }.value
-        if let img { cache.setObject(ImageBox(img), forKey: NSNumber(value: index)) }
+        // A page cleaned with settings that changed meanwhile is shown but not kept.
+        if let img, settings == cleanup { cache.setObject(ImageBox(img), forKey: NSNumber(value: index)) }
         return img
     }
 
@@ -139,6 +151,7 @@ private struct ComicPage: View {
     let controller: ComicReaderController
     let index: Int
     @State private var image: CGImage?
+    @State private var loadedGeneration = -1
     @State private var zoom: CGFloat = 1
     @GestureState private var pinch: CGFloat = 1
 
@@ -158,8 +171,20 @@ private struct ComicPage: View {
             }
         }
         .environment(\.layoutDirection, .leftToRight)
-        .task(id: abs(index - controller.pageIndex) <= 2) {
-            if image == nil { image = await controller.image(at: index) }
+        .task(id: PageLoad(near: abs(index - controller.pageIndex) <= 2, generation: controller.renderGeneration)) {
+            guard abs(index - controller.pageIndex) <= 2,
+                  image == nil || loadedGeneration != controller.renderGeneration else { return }
+            let generation = controller.renderGeneration
+            // Keep the old page on screen until the new one is ready.
+            if let fresh = await controller.image(at: index) {
+                image = fresh
+                loadedGeneration = generation
+            }
         }
     }
+}
+
+private struct PageLoad: Hashable {
+    let near: Bool
+    let generation: Int
 }

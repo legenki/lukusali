@@ -498,8 +498,15 @@ struct SearchSheet: View {
 struct AppearanceSheet: View {
     let isPDF: Bool
     let isComic: Bool
+    let book: Book
     @State private var store = SettingsStore.shared
     @Environment(\.dismiss) private var dismiss
+
+    /// This book's page cleanup; choosing one also makes it the default for books without their own.
+    private var cleanup: Binding<PageCleanupSettings> {
+        Binding(get: { book.pageCleanup ?? store.reader.pageCleanup },
+                set: { book.pageCleanup = $0; store.reader.pageCleanup = $0 })
+    }
 
     var body: some View {
         NavigationStack {
@@ -589,6 +596,21 @@ struct AppearanceSheet: View {
                 }
                 if isComic {
                     Section("Comics") { Toggle("Manga (right-to-left)", isOn: $store.reader.comicRTL) }
+                }
+                if isPDF || isComic {
+                    Section {
+                        Picker("Clean Up", selection: cleanup.mode) {
+                            Text("Off").tag(PageCleanupMode.off)
+                            Text("Whiten Paper").tag(PageCleanupMode.whitenPaper)
+                            Text("Black & White Scan").tag(PageCleanupMode.blackAndWhite)
+                        }
+                        LabeledContent("Strength") { Slider(value: cleanup.strength, in: 0...1) }
+                            .disabled(cleanup.wrappedValue.mode == .off)
+                    } header: {
+                        Text("Pages")
+                    } footer: {
+                        Text("Whitens yellowed paper in scans while they are shown. The file is not changed.")
+                    }
                 }
                 Section("Hands-Free") {
                     LabeledContent("Scroll speed") { Slider(value: $store.reader.autoScrollSpeed, in: 5...200) }

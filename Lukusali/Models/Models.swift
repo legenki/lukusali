@@ -125,6 +125,9 @@ final class Book {
     var summary: String?
     /// SHA-256 of the file, lowercase hex. Recognises the same book on another device.
     var contentHash: String?
+    /// This book's page cleanup (`PageCleanupMode` raw value) and strength; nil until chosen.
+    var pageCleanupRaw: String?
+    var pageCleanupStrength: Double?
     @Attribute(.externalStorage) var coverData: Data?
 
     @Relationship(deleteRule: .cascade, inverse: \BookmarkItem.book) var bookmarks: [BookmarkItem] = []
@@ -149,6 +152,20 @@ final class Book {
     var locator: Locator? { Locator(json: locatorJSON) }
     var fileName: String { (relativePath as NSString).lastPathComponent }
     var displayAuthor: String { author.isEmpty ? String(localized: "Unknown author") : author }
+}
+
+extension Book {
+    /// The book's own page cleanup, or nil when none was chosen for it.
+    var pageCleanup: PageCleanupSettings? {
+        get {
+            guard let mode = pageCleanupRaw.flatMap(PageCleanupMode.init(rawValue:)) else { return nil }
+            return PageCleanupSettings(mode: mode, strength: pageCleanupStrength ?? PageCleanupSettings().strength)
+        }
+        set {
+            pageCleanupRaw = newValue?.mode.rawValue
+            pageCleanupStrength = newValue?.strength
+        }
+    }
 }
 
 @Model

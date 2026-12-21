@@ -25,6 +25,12 @@ nonisolated struct TextSelection: Equatable, Sendable {
     var end: Int
 }
 
+/// An engine that draws page images and can clean them.
+@MainActor
+protocol PageCleanupTarget: AnyObject {
+    func applyPageCleanup(_ settings: PageCleanupSettings)
+}
+
 @MainActor
 protocol ReaderEngine: AnyObject {
     var progress: Double { get }

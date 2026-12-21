@@ -71,9 +71,12 @@ struct ReaderView: View {
     @State private var showTranslation = false
     @State private var started = false
     @State private var saveTask: Task<Void, Never>?
+    @State private var cleanupTask: Task<Void, Never>?
 
     private var engine: any ReaderEngine { session.engine }
     private var s: ReaderSettings { settings.reader }
+    /// The book's own page cleanup, or the last one chosen.
+    private var pageCleanup: PageCleanupSettings { session.book.pageCleanup ?? s.pageCleanup }
     private var isPDF: Bool { engine is PDFReaderController }
     private var isComic: Bool { engine is ComicReaderController }
 
@@ -110,6 +113,15 @@ struct ReaderView: View {
         }
         .onChange(of: engine.locator) { _, _ in scheduleSave() }
         .onChange(of: settings.reader) { _, new in engine.applySettings(new) }
+        .onChange(of: pageCleanup) { _, new in
+            // A dragged Strength slider changes many times a second; redraw once it settles.
+            cleanupTask?.cancel()
+            cleanupTask = Task {
+                try? await Task.sleep(for: .milliseconds(150))
+                guard !Task.isCancelled else { return }
+                (engine as? PageCleanupTarget)?.applyPageCleanup(new)
+            }
+        }
         .focusable()
         .focusEffectDisabled()
         .onKeyPress(.rightArrow) { if isPDF || isComic { engine.nextPage(); return .handled }; return .ignored }
@@ -286,7 +298,7 @@ struct ReaderView: View {
             SearchSheet(engine: engine, model: search) { sheet = nil }
                 .presentationDetents([.medium, .large])
         case .appearance:
-            AppearanceSheet(isPDF: isPDF, isComic: isComic)
+            AppearanceSheet(isPDF: isPDF, isComic: isComic, book: session.book)
                 .presentationDetents([.medium, .large])
                 .presentationBackgroundInteraction(.enabled(upThrough: .medium))
         case .speech:
@@ -313,6 +325,7 @@ struct ReaderView: View {
         if s.keepScreenOn { PlatformActions.setIdleTimerDisabled(true) }
         if let web = engine as? WebReaderController { web.onTap = handleTap }
         if let pdf = engine as? PDFReaderController { pdf.onTap = handleTap }
+        (engine as? PageCleanupTarget)?.applyPageCleanup(pageCleanup)
         engine.refreshHighlights(session.book.highlights)
         guard !started else { return }
         started = true

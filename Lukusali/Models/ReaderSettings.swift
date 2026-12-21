@@ -127,6 +127,10 @@ nonisolated struct ReaderSettings: Codable, Equatable, Sendable {
     // Comics
     var comicRTL = false
 
+    // Scanned pages
+    /// The last page cleanup chosen in any book; books without their own choice start with it.
+    var pageCleanup = PageCleanupSettings()
+
     // TTS
     var ttsVoiceID: String? = nil
     var ttsRate: Double = 0.5
@@ -164,7 +168,7 @@ nonisolated struct ReaderSettings: Codable, Equatable, Sendable {
         keepScreenOn = d(.keepScreenOn, keepScreenOn); showProgressFooter = d(.showProgressFooter, showProgressFooter)
         pdfLayout = d(.pdfLayout, pdfLayout); pdfHorizontal = d(.pdfHorizontal, pdfHorizontal); pdfRTL = d(.pdfRTL, pdfRTL)
         pdfApplyTheme = d(.pdfApplyTheme, pdfApplyTheme); pdfPageShadows = d(.pdfPageShadows, pdfPageShadows)
-        comicRTL = d(.comicRTL, comicRTL); ttsVoiceID = d(.ttsVoiceID, ttsVoiceID); ttsRate = d(.ttsRate, ttsRate)
+        comicRTL = d(.comicRTL, comicRTL); pageCleanup = d(.pageCleanup, pageCleanup); ttsVoiceID = d(.ttsVoiceID, ttsVoiceID); ttsRate = d(.ttsRate, ttsRate)
         ttsPitch = d(.ttsPitch, ttsPitch); ttsHighlight = d(.ttsHighlight, ttsHighlight)
         autoScrollSpeed = d(.autoScrollSpeed, autoScrollSpeed); autoPageInterval = d(.autoPageInterval, autoPageInterval)
         rsvpWPM = d(.rsvpWPM, rsvpWPM)
