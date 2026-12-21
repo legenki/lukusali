@@ -187,6 +187,7 @@
 		B3BE39C18A93060132B3A818 /* GPixmap.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 8E6CEFD7ABD3B9C917CF743B /* GPixmap.cpp */; };
 		B5CCB82F3B1D5FFD8F79437B /* GBitmap.cpp in Sources */ = {isa = PBXBuildFile; fileRef = ACD27E544EC33D5FB182981B /* GBitmap.cpp */; };
 		B8382C76A0FAD5E75C6A868F /* RadarProtocolTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = DF46289B3A3BCF7800D1AD34 /* RadarProtocolTests.swift */; };
+		BBBAEC34100A1A9B5F1FA034 /* TodayCard.swift in Sources */ = {isa = PBXBuildFile; fileRef = E574C706F316A3609F101DD6 /* TodayCard.swift */; };
 		BD229876F917F3FF57D43711 /* GIFFManager.cpp in Sources */ = {isa = PBXBuildFile; fileRef = FD2EE331394602CD45D78C22 /* GIFFManager.cpp */; };
 		BF9A3073C6360AC23B1078E6 /* DjVuInfo.cpp in Sources */ = {isa = PBXBuildFile; fileRef = DFEBA306AD657AFEC6B691F2 /* DjVuInfo.cpp */; };
 		C000E78DFB29D97AE1DF15C7 /* GOS.cpp in Sources */ = {isa = PBXBuildFile; fileRef = EB252B4919926DDEC87C5094 /* GOS.cpp */; };
@@ -229,6 +230,7 @@
 		DD9C4AD90B6BDA605C692E2F /* ReaderSettings.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0AA84B84C01382DB731E6407 /* ReaderSettings.swift */; };
 		DD9CE1534B1AAE4276400A62 /* GException.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 4618DE4B99FE55EF042112C9 /* GException.cpp */; };
 		DE5C46DA047D7F25312344A0 /* RootView.swift in Sources */ = {isa = PBXBuildFile; fileRef = FC4232CC327C552D1D2E3689 /* RootView.swift */; };
+		E0AC1E95BDA2CDFFFC0183B6 /* TodayCard.swift in Sources */ = {isa = PBXBuildFile; fileRef = E574C706F316A3609F101DD6 /* TodayCard.swift */; };
 		E0B58FC86B73BA1430E59B1E /* GURL.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 8CDF2BD408395B7C8C46658A /* GURL.cpp */; };
 		E1F786D65F0FB3FED00A6227 /* GScaler.cpp in Sources */ = {isa = PBXBuildFile; fileRef = CB27E87FDD7CF6C71B247A35 /* GScaler.cpp */; };
 		E2C5553CFF84901D8EB38D74 /* DjVuMessage.cpp in Sources */ = {isa = PBXBuildFile; fileRef = FEB91F2560D256155ADA36B8 /* DjVuMessage.cpp */; };
@@ -442,6 +444,7 @@
 		DF46289B3A3BCF7800D1AD34 /* RadarProtocolTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RadarProtocolTests.swift; sourceTree = "<group>"; };
 		DFEBA306AD657AFEC6B691F2 /* DjVuInfo.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = DjVuInfo.cpp; sourceTree = "<group>"; };
 		E1B26E52B76833374FF08A85 /* DevicePreviewTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DevicePreviewTests.swift; sourceTree = "<group>"; };
+		E574C706F316A3609F101DD6 /* TodayCard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TodayCard.swift; sourceTree = "<group>"; };
 		E6014DCEA989639F2D94B190 /* IW44EncodeCodec.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = IW44EncodeCodec.cpp; sourceTree = "<group>"; };
 		E7DA944A25079FCD9F8F281B /* HandshakeTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HandshakeTests.swift; sourceTree = "<group>"; };
 		E86DE0647545FA7F9BE87111 /* MOBI.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MOBI.swift; sourceTree = "<group>"; };
@@ -498,6 +501,7 @@
 				962FB85F6BABF1847DF9762B /* LibraryStore.swift */,
 				1BE68DD105C6073E3E9E0065 /* LibraryViews.swift */,
 				C77E63CA45E035E4E00745D7 /* OtherTabs.swift */,
+				E574C706F316A3609F101DD6 /* TodayCard.swift */,
 			);
 			path = Library;
 			sourceTree = "<group>";
@@ -1049,6 +1053,7 @@
 				9971D0FD34DE3051772A164D /* SettingsView.swift in Sources */,
 				45F8E67C30AEEC91DFAA6B75 /* Speech.swift in Sources */,
 				8399278CE6A441737AE0507E /* TextFormats.swift in Sources */,
+				E0AC1E95BDA2CDFFFC0183B6 /* TodayCard.swift in Sources */,
 				D46AA19E823359E9EEE53AF5 /* WebReader.swift in Sources */,
 				44A372C74E52AA15BCE8F109 /* WebReaderJS.swift in Sources */,
 				DD7C6FD658D3D877BF4445FC /* XMLTree.swift in Sources */,
@@ -1194,6 +1199,7 @@
 				49691C3A9C28FF712328C30B /* SettingsView.swift in Sources */,
 				FCE36EE19DA3CF1550EE6308 /* Speech.swift in Sources */,
 				F5C4656FABDFB6424D9F66F3 /* TextFormats.swift in Sources */,
+				BBBAEC34100A1A9B5F1FA034 /* TodayCard.swift in Sources */,
 				90C20FDEC5834982CE07D5B1 /* WebReader.swift in Sources */,
 				985CE3EE2C1783DD8213BB28 /* WebReaderJS.swift in Sources */,
 				FE34DB49224FE3257D6B6547 /* XMLTree.swift in Sources */,

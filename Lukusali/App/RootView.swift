@@ -80,7 +80,7 @@ struct RootView: View {
     #if os(macOS)
     private var split: some View {
         NavigationSplitView(columnVisibility: .constant(.all)) {
-            MacSidebar(selection: $selection, footer: nil)
+            MacSidebar(selection: $selection, footer: AnyView(TodayCard()))
         } detail: {
             NavigationStack {
                 switch selection {

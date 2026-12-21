@@ -148,9 +148,12 @@ struct LibraryView: View {
 
     @ViewBuilder
     private var shelves: some View {
+        #if os(iOS)
+        TodayCard(compact: true).padding(.horizontal)
+        #endif
         if let row = LibraryShelf.continueReading.row(from: books) {
             if sizeClass == .compact, let first = row.books.first {
-                NowReadingCard(book: first).padding(.horizontal)
+                NowReadingCard(book: first, timeLeft: timeLeftText(first)).padding(.horizontal)
                 if row.books.count > 1 {
                     shelfHeader(LibraryShelf.continueReading, total: row.total - 1)
                     ShelfScroller(books: Array(row.books.dropFirst())) { BookGridCell(book: $0, open: true).frame(width: 110) }
@@ -159,7 +162,7 @@ struct LibraryView: View {
             } else {
                 VStack(alignment: .leading, spacing: 10) {
                     shelfHeader(LibraryShelf.continueReading, total: row.total)
-                    ShelfScroller(books: row.books) { ContinueReadingCard(book: $0) }
+                    ShelfScroller(books: row.books) { ContinueReadingCard(book: $0, timeLeft: timeLeftText($0)) }
                     ShelfLedge().padding(.horizontal)
                 }
             }
