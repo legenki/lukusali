@@ -1,4 +1,5 @@
 import Foundation
+import os
 import RadarKit
 import Security
 
@@ -10,6 +11,15 @@ nonisolated protocol LinkedDeviceStore: Sendable {
 
 nonisolated struct KeychainError: Error {
     let status: OSStatus
+
+    private static let log = Logger(subsystem: "app.lukusali", category: "radar")
+
+    /// Logs the status, so a failure such as errSecMissingEntitlement (-34018, a build not signed with a team)
+    /// can be told apart from others.
+    init(status: OSStatus) {
+        self.status = status
+        Self.log.error("Linked devices Keychain call failed: OSStatus \(status, privacy: .public)")
+    }
 }
 
 /// Linked devices and their keys, in the data protection Keychain, never synchronized to other devices.

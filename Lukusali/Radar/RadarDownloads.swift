@@ -20,12 +20,21 @@ final class RadarDownloads {
         let book: RemoteBook
         let peerID: String
         let peerName: String
+        /// Order of arrival, so queued downloads start first come, first served.
+        let sequence: Int
     }
+
+    /// Downloads running at once from one device. Each opens its own session, and the other device serves only
+    /// a few sessions per device; the rest wait, shown as paused, and start as running ones end.
+    private static let maxRunningPerPeer = 2
+    /// After a download pauses (lost connection, device busy), queued ones wait this long before trying.
+    private static let retryAfterPause: Duration = .seconds(3)
 
     private(set) var states: [String: State] = [:]
     @ObservationIgnored private var items: [String: Item] = [:]
     @ObservationIgnored private var running: Set<String> = []
     @ObservationIgnored private var tokens: [String: UUID] = [:]
+    @ObservationIgnored private var nextSequence = 0
 
     private enum LocalFailure: Error {
         case notAdded
@@ -58,7 +67,8 @@ final class RadarDownloads {
             items[book.id] = nil
             return
         }
-        items[book.id] = Item(book: book, peerID: peerID, peerName: peerName)
+        nextSequence += 1
+        items[book.id] = Item(book: book, peerID: peerID, peerName: peerName, sequence: nextSequence)
         start(book.id)
     }
 
@@ -77,8 +87,36 @@ final class RadarDownloads {
     }
 
     func peersChanged(nearbyIDs: Set<String>) {
-        for (id, item) in items where states[id] == .paused && nearbyIDs.contains(item.peerID) {
-            start(id)
+        for peerID in Set(items.values.map(\.peerID)) where nearbyIDs.contains(peerID) {
+            startWaiting(for: peerID)
+        }
+    }
+
+    private func runningCount(for peerID: String) -> Int {
+        running.reduce(0) { $0 + (items[$1]?.peerID == peerID ? 1 : 0) }
+    }
+
+    /// Starts paused or queued downloads from `peerID`, oldest first, while slots are free.
+    private func startWaiting(for peerID: String) {
+        let waiting = items.values
+            .filter { $0.peerID == peerID && states[$0.book.id] == .paused && !running.contains($0.book.id) }
+            .sorted { $0.sequence < $1.sequence }
+        for item in waiting where runningCount(for: peerID) < Self.maxRunningPerPeer {
+            start(item.book.id)
+        }
+    }
+
+    /// A download from `peerID` ended and freed a slot. After a pause the next one waits a moment, and only
+    /// while the device is nearby, so a device that is gone or busy is not retried in a tight loop.
+    private func slotFreed(for peerID: String, afterPause: Bool) {
+        guard afterPause else {
+            startWaiting(for: peerID)
+            return
+        }
+        Task {
+            try? await Task.sleep(for: Self.retryAfterPause)
+            guard PeerService.shared.nearby.contains(where: { $0.id == peerID }) else { return }
+            startWaiting(for: peerID)
         }
     }
 
@@ -90,11 +128,17 @@ final class RadarDownloads {
 
     private func start(_ id: String) {
         guard let item = items[id], !running.contains(id) else { return }
+        // Over the limit for this device: queue it, shown as waiting.
+        guard runningCount(for: item.peerID) < Self.maxRunningPerPeer else {
+            states[id] = .paused
+            return
+        }
         running.insert(id)
         states[id] = .downloading(0)
         Task {
             await run(item)
             running.remove(id)
+            slotFreed(for: item.peerID, afterPause: states[id] == .paused)
         }
     }
 

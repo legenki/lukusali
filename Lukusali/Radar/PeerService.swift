@@ -14,7 +14,10 @@ final class PeerService {
     struct NearbyPeer: Identifiable, Equatable {
         let id: String
         let name: String
+        /// The preferred endpoint, first of `endpoints`.
         let endpoint: NWEndpoint
+        /// Every endpoint known for this device, preferred first; a stale one can sit next to the live one.
+        let endpoints: [NWEndpoint]
         let isLinking: Bool
     }
 
@@ -73,8 +76,12 @@ final class PeerService {
     @ObservationIgnored private var restartDelay = PeerService.initialRestartDelay
     /// Devices screens on display. While one shows, the browser runs so that devices in Link Device appear.
     @ObservationIgnored private var devicesScreens = 0
-    /// The Bonjour instance name: random for each launch, so it says nothing about this device.
-    @ObservationIgnored private let serviceName = UUID().uuidString
+    /// The Bonjour instance name: random, kept for this installation, so it says nothing about this device
+    /// and a stale record from an earlier launch is replaced rather than left next to the live one.
+    @ObservationIgnored private let serviceName = DeviceInfo.serviceInstanceName
+    /// The linking state the listener's service was last set for; the service is set again only when it changes,
+    /// since every change re-registers it and the device can blink out on its peers.
+    @ObservationIgnored private var advertisedLinking: Bool?
 
     private static let maxPendingAccepts = 8
     private static let maxSessionsPerDevice = 4
@@ -108,6 +115,9 @@ final class PeerService {
         let tcp = NWProtocolTCP.Options()
         tcp.enableKeepalive = true
         tcp.keepaliveIdle = 10
+        // A peer that is gone is noticed after about 25 seconds, so its sessions stop counting toward the cap.
+        tcp.keepaliveInterval = 5
+        tcp.keepaliveCount = 3
         let parameters = NWParameters(tls: nil, tcp: tcp)
         parameters.includePeerToPeer = true
         return parameters
@@ -125,7 +135,10 @@ final class PeerService {
     private func updateNetworking() {
         if wantsListener {
             if let listener {
-                listener.service = advertisedService()
+                if advertisedLinking != isLinking {
+                    listener.service = advertisedService()
+                    advertisedLinking = isLinking
+                }
             } else {
                 startListener()
             }
@@ -253,6 +266,7 @@ final class PeerService {
     private func startListener() {
         guard let listener = try? NWListener(using: Self.parameters()) else { return }
         listener.service = advertisedService()
+        advertisedLinking = isLinking
         listener.newConnectionHandler = { [weak self, weak listener] connection in
             let source = listener
             Task { @MainActor in
@@ -365,6 +379,9 @@ final class PeerService {
     }
 
     static func failureMessage(_ error: any Error, peerName: String) -> String {
+        if let keychain = error as? KeychainError, keychain.status == errSecMissingEntitlement {
+            return String(localized: "This build can't store link keys because it isn't signed with a development team.")
+        }
         if case RadarError.cancelled = error {
             return String(localized: "Linking was cancelled. If the codes did not match, someone else may have tried to link. Start again on \(peerName).")
         }
@@ -406,9 +423,14 @@ final class PeerService {
         }
         // Unlinked or stopped during the greeting, or too many sessions open already: a device that only claims
         // a linked ID could otherwise open connections until this one runs out of memory.
+        guard listener != nil, linked.contains(where: { $0.id == client.id }) else {
+            await session.close()
+            return
+        }
         let total = servedSessions.values.reduce(0) { $0 + $1.count }
-        guard listener != nil, linked.contains(where: { $0.id == client.id }),
-              (servedSessions[client.id]?.count ?? 0) < Self.maxSessionsPerDevice, total < Self.maxSessions else {
+        guard (servedSessions[client.id]?.count ?? 0) < Self.maxSessionsPerDevice, total < Self.maxSessions else {
+            // The client pauses on busy and tries again when one of its downloads ends.
+            try? await session.send(.error(code: .busy, message: ""))
             await session.close()
             return
         }
@@ -486,7 +508,8 @@ final class PeerService {
         for result in results {
             guard case .bonjour(let txt) = result.metadata, let id = txt["id"], id != me.id else { continue }
             // Only a device that is linking sends its name; linked devices are shown by the name saved with the link.
-            let candidate = NearbyPeer(id: id, name: txt["name"] ?? "Lukusali", endpoint: result.endpoint, isLinking: txt["link"] == "1")
+            let candidate = NearbyPeer(id: id, name: txt["name"] ?? "Lukusali", endpoint: result.endpoint,
+                                       endpoints: [result.endpoint], isLinking: txt["link"] == "1")
             // The same device can show up on several interfaces; keep one entry per device, chosen the same way
             // every time, and show it as linking if any of its entries says so.
             guard let current = byID[id] else {
@@ -497,7 +520,9 @@ final class PeerService {
             let kept = Self.prefers(candidate.endpoint, over: current.endpoint) ? candidate : current
             // The name comes from an entry that is linking, if any: only those carry one.
             let named = candidate.isLinking && !current.isLinking ? candidate : (current.isLinking ? current : kept)
-            byID[id] = NearbyPeer(id: id, name: named.name, endpoint: kept.endpoint, isLinking: isLinking)
+            // All endpoints are kept, preferred first, so openSession can fall back from a stale one.
+            let endpoints = (current.endpoints + candidate.endpoints).sorted { Self.prefers($0, over: $1) }
+            byID[id] = NearbyPeer(id: id, name: named.name, endpoint: endpoints[0], endpoints: endpoints, isLinking: isLinking)
         }
         nearby = byID.values.sorted { ($0.name, $0.id) < ($1.name, $1.id) }
         RadarDownloads.shared.peersChanged(nearbyIDs: Set(byID.keys))
@@ -642,10 +667,25 @@ final class PeerService {
     // MARK: Sessions
 
     /// An encrypted session with a linked device that is nearby. The caller closes it.
+    /// If more than one endpoint is known for the device (a stale record can sit next to the live one),
+    /// each is tried in turn, preferred first.
     func openSession(to peerID: String) async throws -> SecureSession {
         guard let peer = nearby.first(where: { $0.id == peerID }) else { throw RadarError.closed }
         guard let link = linked.first(where: { $0.id == peerID }) else { throw RadarError.notLinked }
-        let transport = NWTransport(NWConnection(to: peer.endpoint, using: Self.parameters()))
+        var lastError: any Error = RadarError.closed
+        for endpoint in peer.endpoints {
+            try Task.checkCancellation()
+            do {
+                return try await openSession(at: endpoint, link: link)
+            } catch {
+                lastError = error
+            }
+        }
+        throw lastError
+    }
+
+    private func openSession(at endpoint: NWEndpoint, link: LinkedDevice) async throws -> SecureSession {
+        let transport = NWTransport(NWConnection(to: endpoint, using: Self.parameters()))
         do {
             try await transport.start()
         } catch {

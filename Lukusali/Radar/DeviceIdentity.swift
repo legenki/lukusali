@@ -26,4 +26,14 @@ extension DeviceInfo {
         #endif
         return DeviceInfo(id: id, name: name)
     }()
+
+    /// The Bonjour service instance name: random, made on first use and kept for this installation,
+    /// next to the device ID. It carries no device name.
+    static let serviceInstanceName: String = {
+        let defaults = UserDefaults.standard
+        if let saved = defaults.string(forKey: "radar.serviceName") { return saved }
+        let name = UUID().uuidString
+        defaults.set(name, forKey: "radar.serviceName")
+        return name
+    }()
 }
