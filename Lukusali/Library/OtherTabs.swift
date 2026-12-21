@@ -39,29 +39,25 @@ struct AnnotationsView: View {
                 if highlights.isEmpty {
                     ContentUnavailableView("No Highlights", systemImage: "highlighter")
                 } else {
-                    List {
-                        ForEach(groupedHighlights, id: \.0.uid) { book, items in
-                            Section(book.title) {
-                                ForEach(items) { h in
-                                    Button { ReaderRouter.shared.open(book, at: h.locator) } label: {
-                                        HStack(alignment: .top, spacing: 10) {
-                                            RoundedRectangle(cornerRadius: 2).fill(h.color.swatch).frame(width: 4)
-                                            VStack(alignment: .leading, spacing: 4) {
-                                                Text(h.text).lineLimit(5)
-                                                if !h.note.isEmpty { Text(h.note).font(.callout).foregroundStyle(.secondary) }
-                                            }
-                                        }
+                    ScrollView {
+                        VStack(alignment: .leading, spacing: 24) {
+                            Text("\(highlights.count) highlights in \(groupedHighlights.count) books")
+                                .font(.title2.bold())
+                            ForEach(groupedHighlights, id: \.0.uid) { book, items in
+                                ViewThatFits(in: .horizontal) {
+                                    HStack(alignment: .top, spacing: 20) {
+                                        bookColumn(book)
+                                            .frame(width: 84, alignment: .leading)
+                                        highlightCards(book, items)
                                     }
-                                    .buttonStyle(.plain)
-                                    .contextMenu {
-                                        Button { editing = h } label: { Label("Edit Note", systemImage: "square.and.pencil") }
-                                        Button { PlatformActions.copy(h.text) } label: { Label("Copy", systemImage: "doc.on.doc") }
-                                        Button(role: .destructive) { context.delete(h) } label: { Label("Delete", systemImage: "trash") }
+                                    VStack(alignment: .leading, spacing: 12) {
+                                        bookColumn(book)
+                                        highlightCards(book, items)
                                     }
-                                    .swipeActions { Button("Delete", role: .destructive) { context.delete(h) } }
                                 }
                             }
                         }
+                        .padding()
                     }
                 }
             }
@@ -87,6 +83,28 @@ struct AnnotationsView: View {
         .sheet(item: $editing) { h in NoteEditor(highlight: h) }
     }
 
+    private func bookColumn(_ book: Book) -> some View {
+        VStack(alignment: .leading, spacing: 6) {
+            BookCoverView(book: book).frame(width: 68)
+            Text(book.title).font(.footnote.weight(.semibold)).lineLimit(3)
+            Text(book.displayAuthor).font(.caption).foregroundStyle(.secondary).lineLimit(2)
+        }
+    }
+
+    private func highlightCards(_ book: Book, _ items: [HighlightItem]) -> some View {
+        VStack(spacing: 12) {
+            ForEach(items) { h in
+                Button { ReaderRouter.shared.open(book, at: h.locator) } label: { HighlightCard(item: h) }
+                    .buttonStyle(.plain)
+                    .contextMenu {
+                        Button { editing = h } label: { Label("Edit Note", systemImage: "square.and.pencil") }
+                        Button { PlatformActions.copy(h.text) } label: { Label("Copy", systemImage: "doc.on.doc") }
+                        Button(role: .destructive) { context.delete(h) } label: { Label("Delete", systemImage: "trash") }
+                    }
+            }
+        }
+    }
+
     private var groupedBookmarks: [(Book, [BookmarkItem])] {
         let dict = Dictionary(grouping: bookmarks.filter { $0.book != nil }) { $0.book!.uid }
         return dict.values.compactMap { items in items.first?.book.map { ($0, items) } }
@@ -105,6 +123,32 @@ struct AnnotationsView: View {
                 "> \(h.text)" + (h.note.isEmpty ? "" : "\n\n\(h.note)")
             }.joined(separator: "\n\n")
         }.joined(separator: "\n\n---\n\n")
+    }
+}
+
+/// One highlight: a bar in its colour, the quote in New York italic, an optional note and its date.
+struct HighlightCard: View {
+    let item: HighlightItem
+
+    var body: some View {
+        HStack(alignment: .top, spacing: 14) {
+            RoundedRectangle(cornerRadius: 2).fill(item.color.swatch).frame(width: 4)
+            VStack(alignment: .leading, spacing: 8) {
+                Text("“\(item.text)”")
+                    .font(.system(.title3, design: .serif).italic())
+                    .lineSpacing(5)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                if !item.note.isEmpty {
+                    Text(item.note).font(.callout)
+                        .padding(.horizontal, 10).padding(.vertical, 6)
+                        .background(item.color.swatch.opacity(0.14), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+                }
+                Text(item.createdAt.formatted(date: .abbreviated, time: .shortened))
+                    .font(.caption).foregroundStyle(.secondary)
+            }
+        }
+        .padding(16)
+        .readingRoomCard(radius: 18)
     }
 }
 
