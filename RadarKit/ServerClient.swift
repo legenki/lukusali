@@ -23,11 +23,23 @@ public enum FileHasher {
 
 public enum RadarServer {
     /// Answers requests until the other device hangs up. Runs off the caller's actor: it reads files.
+    /// With `firstRequestTimeout`, the session is closed unless a valid sealed request arrives in time,
+    /// so a device that only claims a linked ID cannot hold the connection open.
     @concurrent
-    public static func serve(_ session: SecureSession, provider: any RadarLibraryProvider) async {
+    public static func serve(_ session: SecureSession, provider: any RadarLibraryProvider,
+                             firstRequestTimeout: Duration? = nil) async {
+        let watchdog: Task<Void, Never>? = firstRequestTimeout.map { timeout in
+            Task {
+                do { try await Task.sleep(for: timeout) } catch { return }
+                await session.close()
+            }
+        }
+        defer { watchdog?.cancel() }
         do {
             while true {
-                switch try await session.receiveMessage() {
+                let request = try await session.receiveMessage()
+                watchdog?.cancel()
+                switch request {
                 case .listRequest:
                     try await session.send(.list(books: await provider.books()))
                 case .coverRequest(let id):

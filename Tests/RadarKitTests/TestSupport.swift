@@ -61,6 +61,6 @@ final class RecordingTransport: FrameTransport {
         log.withLock { $0.append(frame) }
         try await inner.send(frame)
     }
-    func receive() async throws -> Data { try await inner.receive() }
+    func receive(maxFrame: Int) async throws -> Data { try await inner.receive(maxFrame: maxFrame) }
     func close() async { await inner.close() }
 }

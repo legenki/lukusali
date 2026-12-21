@@ -12,7 +12,9 @@ public enum PairingFlow {
             let publicKey = privateKey.publicKey.rawRepresentation
             let nonce = Pairing.randomNonce()
             try await transport.send(.pairHello(device: me, commitment: Pairing.commitment(publicKey: publicKey, nonce: nonce)))
-            guard case .pairKey(let host, let hostKey, let hostNonce) = try await transport.receiveMessage() else {
+            // A host with this device's own ID could reflect this device's proof back to it.
+            guard case .pairKey(let host, let hostKey, let hostNonce) = try await transport.receiveMessage(),
+                  host.id != me.id else {
                 throw RadarError.protocolViolation
             }
             try checkKey(hostKey)
@@ -30,6 +32,8 @@ public enum PairingFlow {
     public static func host(over transport: any FrameTransport, me: DeviceInfo, joiner: DeviceInfo, commitment: Data,
                             confirmCode: @Sendable (String, DeviceInfo) async -> Bool) async throws -> LinkedDevice {
         do {
+            // A joiner with this device's own ID could reflect this device's proof back to it.
+            guard joiner.id != me.id else { throw RadarError.protocolViolation }
             let privateKey = Curve25519.KeyAgreement.PrivateKey()
             let publicKey = privateKey.publicKey.rawRepresentation
             let nonce = Pairing.randomNonce()

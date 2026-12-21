@@ -125,6 +125,22 @@ struct ServerClientTests {
         await client.close()
     }
 
+    @Test(.timeLimit(.minutes(1))) func silentClientIsClosedAfterTheFirstRequestTimeout() async throws {
+        let (client, server) = await sessionPair()
+        let served = Task { await RadarServer.serve(server, provider: StubLibrary(), firstRequestTimeout: .milliseconds(200)) }
+        await served.value
+        await #expect(throws: RadarError.closed) { try await client.receive() }
+    }
+
+    @Test(.timeLimit(.minutes(1))) func firstRequestCancelsTheTimeout() async throws {
+        let (client, server) = await sessionPair()
+        Task { await RadarServer.serve(server, provider: StubLibrary(), firstRequestTimeout: .milliseconds(200)) }
+        #expect(try await RadarClient.list(client) == [])
+        try await Task.sleep(for: .milliseconds(400))
+        #expect(try await RadarClient.list(client) == [])
+        await client.close()
+    }
+
     @Test(.timeLimit(.minutes(1))) func hashOfAKnownFile() throws {
         defer { cleanUp() }
         let url = folder.appending(path: "abc.txt")

@@ -4,7 +4,8 @@ import os
 /// Moves whole frames between two devices.
 public protocol FrameTransport: AnyObject, Sendable {
     func send(_ frame: Data) async throws
-    func receive() async throws -> Data
+    /// Receives one frame; a frame longer than `maxFrame` throws `RadarError.protocolViolation`.
+    func receive(maxFrame: Int) async throws -> Data
     func close() async
 }
 
@@ -14,8 +15,14 @@ extension FrameTransport {
         try await send(RadarRecord.message(message).encoded())
     }
 
-    public func receiveMessage() async throws -> RadarMessage {
-        guard case .message(let message) = try RadarRecord(decoding: try await receive()) else {
+    /// Receives a frame of a sealed session, up to `RadarProtocol.maxFrame`.
+    public func receive() async throws -> Data {
+        try await receive(maxFrame: RadarProtocol.maxFrame)
+    }
+
+    /// Receives an unencrypted message (first message, greeting, linking), up to `RadarProtocol.maxPlainFrame`.
+    public func receiveMessage(maxFrame: Int = RadarProtocol.maxPlainFrame) async throws -> RadarMessage {
+        guard case .message(let message) = try RadarRecord(decoding: try await receive(maxFrame: maxFrame)) else {
             throw RadarError.protocolViolation
         }
         return message
@@ -63,10 +70,16 @@ public actor MemoryTransport: FrameTransport {
         await peer.deliver(frame)
     }
 
-    public func receive() async throws -> Data {
-        if !inbox.isEmpty { return inbox.removeFirst() }
-        if closed { throw RadarError.closed }
-        return try await withCheckedThrowingContinuation { waiters.append($0) }
+    public func receive(maxFrame: Int) async throws -> Data {
+        let frame: Data
+        if !inbox.isEmpty {
+            frame = inbox.removeFirst()
+        } else {
+            if closed { throw RadarError.closed }
+            frame = try await withCheckedThrowingContinuation { waiters.append($0) }
+        }
+        guard frame.count <= maxFrame else { throw RadarError.protocolViolation }
+        return frame
     }
 
     public func close() async {

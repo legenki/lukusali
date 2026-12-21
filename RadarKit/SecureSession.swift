@@ -58,7 +58,7 @@ public actor SecureSession {
     }
 
     private func openNextFrame() async throws -> Data {
-        let frame = try await transport.receive()
+        let frame = try await transport.receive(maxFrame: RadarProtocol.maxFrame)
         do {
             guard frame.count >= 16 else { throw RadarError.notLinked }
             let box = try ChaChaPoly.SealedBox(nonce: Self.nonce(receiveCounter),

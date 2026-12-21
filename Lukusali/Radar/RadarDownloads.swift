@@ -47,6 +47,12 @@ final class RadarDownloads {
     static var partialFolder: URL { URL.cachesDirectory.appending(path: "Radar") }
 
     func download(_ book: RemoteBook, from peerID: String, peerName: String) {
+        // Both IDs go into the partial file's path: anything but a UUID could point elsewhere.
+        guard UUID(uuidString: book.id) != nil, UUID(uuidString: peerID) != nil else {
+            items[book.id] = nil
+            states[book.id] = .failed(String(localized: "This book cannot be downloaded from \(peerName)."))
+            return
+        }
         if let hash = book.contentHash, Self.libraryHas(hash: hash) {
             states[book.id] = nil
             items[book.id] = nil

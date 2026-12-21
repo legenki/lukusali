@@ -64,8 +64,15 @@ public final class NWTransport: FrameTransport, Sendable {
 
     /// Receives one frame: a header read followed by a body read.
     /// One receiver at a time: concurrent calls would interleave the two reads and corrupt framing.
-    public func receive() async throws -> Data {
-        let length = try FrameCodec.length(ofHeader: try await read(4))
+    /// A frame longer than `maxFrame` is refused before its body is read, and the connection is cancelled.
+    public func receive(maxFrame: Int) async throws -> Data {
+        let length: Int
+        do {
+            length = try FrameCodec.length(ofHeader: try await read(4), maxFrame: maxFrame)
+        } catch RadarError.protocolViolation {
+            connection.cancel()
+            throw RadarError.protocolViolation
+        }
         return length == 0 ? Data() : try await read(length)
     }
 

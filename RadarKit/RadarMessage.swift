@@ -4,7 +4,11 @@ public enum RadarProtocol {
     public static let version = 1
     public static let serviceType = "_lukusali._tcp"
     public static let chunkSize = 256 * 1024
+    /// Largest frame of a sealed session (a book list can be large).
     public static let maxFrame = 16 * 1024 * 1024
+    /// Largest unencrypted frame: the first message, the greeting and the linking messages.
+    /// Kept small so a device that has not proved a link cannot make this one buffer much.
+    public static let maxPlainFrame = 64 * 1024
 }
 
 public struct DeviceInfo: Codable, Equatable, Sendable {
@@ -122,10 +126,10 @@ public enum FrameCodec {
         return out
     }
 
-    public static func length(ofHeader header: Data) throws -> Int {
+    public static func length(ofHeader header: Data, maxFrame: Int = RadarProtocol.maxFrame) throws -> Int {
         guard header.count == 4 else { throw RadarError.protocolViolation }
         let n = header.reduce(0) { ($0 << 8) | Int($1) }
-        guard n <= RadarProtocol.maxFrame else { throw RadarError.protocolViolation }
+        guard n <= maxFrame else { throw RadarError.protocolViolation }
         return n
     }
 }

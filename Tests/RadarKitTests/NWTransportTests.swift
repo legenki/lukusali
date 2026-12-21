@@ -61,6 +61,38 @@ struct NWTransportTests {
         try await served
     }
 
+    @Test(.timeLimit(.minutes(1))) func oversizedFirstMessageIsRefusedBeforeItsBodyArrives() async throws {
+        let listener = try NWListener(using: .tcp, on: .any)
+        let (connections, newConnection) = AsyncStream<NWConnection>.makeStream()
+        listener.newConnectionHandler = { newConnection.yield($0) }
+        let port: NWEndpoint.Port = try await withCheckedThrowingContinuation { continuation in
+            let once = OnceFlag()
+            listener.stateUpdateHandler = { state in
+                switch state {
+                case .ready: if once.claim() { continuation.resume(returning: listener.port!) }
+                case .failed(let error): if once.claim() { continuation.resume(throwing: error) }
+                default: break
+                }
+            }
+            listener.start(queue: .global())
+        }
+        defer { listener.cancel() }
+
+        let client = NWConnection(host: "127.0.0.1", port: port, using: .tcp)
+        let sender = NWTransport(client)
+        defer { Task { await sender.close() } }
+        try await sender.start()
+        // Only a header that announces 1 MiB; the body never comes, so a reader that waited for it would hang.
+        let header = FrameCodec.prefixed(Data(count: 1 << 20)).prefix(4)
+        client.send(content: header, completion: .idempotent)
+
+        var iterator = connections.makeAsyncIterator()
+        let connection = try #require(await iterator.next())
+        let transport = NWTransport(connection)
+        try await transport.start()
+        await #expect(throws: RadarError.protocolViolation) { try await transport.receiveMessage() }
+    }
+
     @Test(.timeLimit(.minutes(1))) func startTimesOutWhenNobodyListens() async throws {
         // Find a free port: bind to port 0, read it back, close the socket.
         let port = try Self.freeLoopbackPort()

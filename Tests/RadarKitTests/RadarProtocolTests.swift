@@ -38,4 +38,25 @@ struct RadarProtocolTests {
             try FrameCodec.length(ofHeader: Data([0xFF, 0xFF, 0xFF, 0xFF]))
         }
     }
+
+    @Test func plainFrameLimitIsSixtyFourKiB() throws {
+        #expect(RadarProtocol.maxPlainFrame == 64 * 1024)
+        let atLimit = FrameCodec.prefixed(Data(count: RadarProtocol.maxPlainFrame)).prefix(4)
+        let overLimit = FrameCodec.prefixed(Data(count: RadarProtocol.maxPlainFrame + 1)).prefix(4)
+        #expect(try FrameCodec.length(ofHeader: atLimit, maxFrame: RadarProtocol.maxPlainFrame) == RadarProtocol.maxPlainFrame)
+        #expect(throws: RadarError.protocolViolation) {
+            try FrameCodec.length(ofHeader: overLimit, maxFrame: RadarProtocol.maxPlainFrame)
+        }
+        // Sealed frames keep the larger limit.
+        #expect(try FrameCodec.length(ofHeader: overLimit) == RadarProtocol.maxPlainFrame + 1)
+    }
+
+    @Test(.timeLimit(.minutes(1))) func unencryptedMessagesAreCappedButSealedFramesAreNot() async throws {
+        let (a, b) = await MemoryTransport.pair()
+        let big = Data(count: RadarProtocol.maxPlainFrame + 1)
+        try await a.send(big)
+        await #expect(throws: RadarError.protocolViolation) { try await b.receiveMessage() }
+        try await a.send(big)
+        #expect(try await b.receive() == big)
+    }
 }
