@@ -62,7 +62,6 @@ struct SettingsView: View {
             Section("Library") {
                 NavigationLink { FoldersView() } label: { Label("Folders", systemImage: "folder") }
                 NavigationLink { CatalogsView() } label: { Label("Catalogs", systemImage: "globe") }
-                NavigationLink { DevicesView() } label: { Label("Devices", systemImage: "laptopcomputer.and.iphone") }
                 Button { Task { await library.scanAll() } } label: { Label("Rescan Library", systemImage: "arrow.clockwise") }
                     .disabled(library.isScanning)
                 Button { library.clearCaches(); message = String(localized: "Cache cleared.") } label: {

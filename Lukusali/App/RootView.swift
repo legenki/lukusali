@@ -1,8 +1,9 @@
 import SwiftUI
 import SwiftData
 
+/// A stored `root.tab` value that no longer decodes (a removed tab) falls back to Library.
 enum AppTab: String, Hashable {
-    case library, recent, favorites, bookmarks, folders, catalogs, devices, settings, search
+    case library, notes, devices, folders, settings, search
 }
 
 struct RootView: View {
@@ -16,13 +17,18 @@ struct RootView: View {
     /// Whether the scene has been in the background since it was last active (iOS radar refresh).
     @State private var wasInBackground = false
 
-    /// On iPhone the tab bar keeps five items; extra sections live in Library and Settings.
+    /// iPhone has no sidebar: Folders and Settings are reached from the Library instead.
     private var isCompact: Bool {
         #if os(iOS)
         sizeClass == .compact
         #else
         false
         #endif
+    }
+
+    /// Moves off a tab that the current width does not show.
+    private func showVisibleTab() {
+        if isCompact && (selection == .folders || selection == .settings) { selection = .library }
     }
 
     var body: some View {
@@ -34,41 +40,22 @@ struct RootView: View {
             }
             .customizationID("library")
 
-            Tab("Recent", systemImage: "clock", value: AppTab.recent) {
-                NavigationStack { RecentView() }
-            }
-            .customizationID("recent")
-
-            if !isCompact {
-                Tab("Favorites", systemImage: "star", value: AppTab.favorites) {
-                    NavigationStack { FavoritesView() }
-                }
-                .customizationID("favorites")
-            }
-
-            Tab("Bookmarks", systemImage: "bookmark", value: AppTab.bookmarks) {
+            Tab("Notes", systemImage: "note.text", value: AppTab.notes) {
                 NavigationStack { AnnotationsView() }
             }
-            .customizationID("bookmarks")
+            .customizationID("notes")
 
-            TabSection("Sources") {
-                if !isCompact {
+            Tab("Devices", systemImage: "laptopcomputer.and.iphone", value: AppTab.devices) {
+                NavigationStack { DevicesView() }
+            }
+            .customizationID("devices")
+
+            if !isCompact {
+                TabSection("Sources") {
                     Tab("Folders", systemImage: "folder", value: AppTab.folders) {
                         NavigationStack { FoldersView() }
                     }
                     .customizationID("folders")
-                }
-
-                Tab("Catalogs", systemImage: "globe", value: AppTab.catalogs) {
-                    NavigationStack { CatalogsView() }
-                }
-                .customizationID("catalogs")
-
-                if !isCompact {
-                    Tab("Devices", systemImage: "laptopcomputer.and.iphone", value: AppTab.devices) {
-                        NavigationStack { DevicesView() }
-                    }
-                    .customizationID("devices")
                 }
             }
 
@@ -87,6 +74,8 @@ struct RootView: View {
         }
         .tabViewStyle(.sidebarAdaptable)
         .tabViewCustomization($customization)
+        .onAppear(perform: showVisibleTab)
+        .onChange(of: isCompact) { showVisibleTab() }
         .task {
             PeerService.shared.startIfLinked()
             // Only people who use the radar need content hashes; linking a device starts a pass too.

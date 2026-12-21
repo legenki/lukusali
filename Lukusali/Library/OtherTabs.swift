@@ -2,78 +2,7 @@ import SwiftUI
 import UniformTypeIdentifiers
 import SwiftData
 
-// MARK: - Recent
-
-struct RecentView: View {
-    @Query(filter: #Predicate<Book> { $0.lastOpenedAt != nil }, sort: \Book.lastOpenedAt, order: .reverse)
-    private var books: [Book]
-
-    var body: some View {
-        Group {
-            if books.isEmpty {
-                ContentUnavailableView("Nothing Read Yet", systemImage: "clock", description: Text("Books you open appear here with their progress."))
-            } else {
-                List {
-                    if let current = books.first {
-                        Section("Continue Reading") {
-                            Button { ReaderRouter.shared.open(current) } label: {
-                                HStack(spacing: 16) {
-                                    BookCoverView(book: current).frame(width: 84)
-                                    VStack(alignment: .leading, spacing: 6) {
-                                        Text(current.title).font(.headline).lineLimit(3)
-                                        Text(current.displayAuthor).foregroundStyle(.secondary)
-                                        ProgressView(value: current.progress)
-                                        Text("\(Formatters.percent(current.progress)) read").font(.caption).foregroundStyle(.secondary)
-                                    }
-                                }
-                                .padding(.vertical, 6)
-                                .contentShape(Rectangle())
-                            }
-                            .buttonStyle(.plain)
-                            .contextMenu { BookMenu(book: current) }
-                        }
-                    }
-                    Section("History") {
-                        ForEach(books.dropFirst()) { book in
-                            BookRow(book: book)
-                                .swipeActions(edge: .trailing) {
-                                    Button("Clear") { book.lastOpenedAt = nil }.tint(.gray)
-                                }
-                        }
-                    }
-                }
-            }
-        }
-        .navigationTitle("Recent")
-    }
-}
-
-// MARK: - Favorites & tags
-
-struct FavoritesView: View {
-    @Query(sort: \Book.title) private var books: [Book]
-
-    var body: some View {
-        let favorites = books.filter(\.isFavorite)
-        let tags = Array(Set(books.flatMap(\.tags))).sorted()
-        List {
-            Section("Favorites") {
-                if favorites.isEmpty {
-                    Text("Mark books with a star to see them here.").foregroundStyle(.secondary)
-                }
-                ForEach(favorites) { BookRow(book: $0) }
-            }
-            ForEach(tags, id: \.self) { tag in
-                Section {
-                    ForEach(books.filter { $0.tags.contains(tag) }) { BookRow(book: $0) }
-                } header: { Label(tag, systemImage: "tag") }
-            }
-        }
-        .navigationTitle("Favorites & Tags")
-    }
-}
-
-// MARK: - Bookmarks & highlights across the library
+// MARK: - Notes: bookmarks, highlights and notes across the library
 
 struct AnnotationsView: View {
     @Query(sort: \BookmarkItem.createdAt, order: .reverse) private var bookmarks: [BookmarkItem]
@@ -137,7 +66,7 @@ struct AnnotationsView: View {
                 }
             }
         }
-        .navigationTitle("Bookmarks")
+        .navigationTitle("Notes")
         .toolbar {
             ToolbarItem(placement: .principal) {
                 Picker("Kind", selection: $mode) {
