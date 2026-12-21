@@ -50,6 +50,7 @@
 		282DD28A6F628A82FA31FBD0 /* libDjVuLibre.a in Frameworks */ = {isa = PBXBuildFile; fileRef = 3AB79569350287443CD19B30 /* libDjVuLibre.a */; };
 		289BE580B5A4251B37F5CC5C /* SecureSession.swift in Sources */ = {isa = PBXBuildFile; fileRef = 15167B72316A514E65CD835C /* SecureSession.swift */; };
 		297BBE75040753F0B218E13F /* GSmartPointer.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 6928C7F8BA897C54A6466650 /* GSmartPointer.cpp */; };
+		2A259362343C111B43224A96 /* BookCovers.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3BC0F97858B047D5F8D58520 /* BookCovers.swift */; };
 		2A2757BA6D3EC6970983F418 /* RadarKit.framework in Embed Frameworks */ = {isa = PBXBuildFile; fileRef = 4C64E1C24BBBDDA545DF94CE /* RadarKit.framework */; settings = {ATTRIBUTES = (CodeSignOnCopy, RemoveHeadersOnCopy, ); }; };
 		2DCA8EDA507A5457DF08C414 /* BSByteStream.cpp in Sources */ = {isa = PBXBuildFile; fileRef = DA31C5415D8898816F20CAF2 /* BSByteStream.cpp */; };
 		2FBD7B628A6D3D05A458203E /* GUnicode.cpp in Sources */ = {isa = PBXBuildFile; fileRef = F7A2E261F753A0F9E442E3AA /* GUnicode.cpp */; };
@@ -97,6 +98,7 @@
 		55CCFC4FAB5E191F1E7E1CE3 /* PairingFlowTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 522229310C8BC571FC20CF37 /* PairingFlowTests.swift */; };
 		56B835665BE06DCE32EF02A1 /* GRect.cpp in Sources */ = {isa = PBXBuildFile; fileRef = F105ED9D7E9405DCEC3E67B4 /* GRect.cpp */; };
 		5BBE89A6EEA2EAC6665B521B /* RadarMessage.swift in Sources */ = {isa = PBXBuildFile; fileRef = 012EA297FF7FFC7602987EF0 /* RadarMessage.swift */; };
+		5BD10DFB8445B39ED258E81D /* BookCovers.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3BC0F97858B047D5F8D58520 /* BookCovers.swift */; };
 		5C50958F12AAB39937FBA8E8 /* DjVuNavDir.cpp in Sources */ = {isa = PBXBuildFile; fileRef = B8B4FD76D385926BF18EE13F /* DjVuNavDir.cpp */; };
 		5E736EE3660ACD6AF446347F /* miniexp.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 125B2713E2F40BE646E1984A /* miniexp.cpp */; };
 		5E88B64ACF6C7673350899ED /* DjVuGlobal.cpp in Sources */ = {isa = PBXBuildFile; fileRef = D354FCB5D8B6B184BB8C8CB3 /* DjVuGlobal.cpp */; };
@@ -346,6 +348,7 @@
 		36E4522D0ACF02968874481B /* libDjVuLibre.a */ = {isa = PBXFileReference; explicitFileType = archive.ar; includeInIndex = 0; path = libDjVuLibre.a; sourceTree = BUILT_PRODUCTS_DIR; };
 		3AB79569350287443CD19B30 /* libDjVuLibre.a */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = archive.ar; path = libDjVuLibre.a; sourceTree = BUILT_PRODUCTS_DIR; };
 		3B91E932E79C974096D9A54A /* DjVuFile.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = DjVuFile.cpp; sourceTree = "<group>"; };
+		3BC0F97858B047D5F8D58520 /* BookCovers.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BookCovers.swift; sourceTree = "<group>"; };
 		3EE97BD8D0E854445977588B /* RadarDownloads.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RadarDownloads.swift; sourceTree = "<group>"; };
 		4618DE4B99FE55EF042112C9 /* GException.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = GException.cpp; sourceTree = "<group>"; };
 		47640CD114AEDEF6C53FE640 /* IFFByteStream.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = IFFByteStream.cpp; sourceTree = "<group>"; };
@@ -469,6 +472,7 @@
 		11BC2C34CE1E15E995BAE309 /* Library */ = {
 			isa = PBXGroup;
 			children = (
+				3BC0F97858B047D5F8D58520 /* BookCovers.swift */,
 				0C110A789832324D8D3869D1 /* LibraryShelf.swift */,
 				962FB85F6BABF1847DF9762B /* LibraryStore.swift */,
 				1BE68DD105C6073E3E9E0065 /* LibraryViews.swift */,
@@ -974,6 +978,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				481ED78392556E67F7A7BBBB /* BookContent.swift in Sources */,
+				2A259362343C111B43224A96 /* BookCovers.swift in Sources */,
 				C8DCAC42627A822C21226B84 /* CleanPDFPage.swift in Sources */,
 				362DBC63D6275EE0C6441CCA /* ComicReader.swift in Sources */,
 				1B3021FFFE976D6612F9B7AB /* DeviceIdentity.swift in Sources */,
@@ -1113,6 +1118,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				8A254C2E1A3B7B75B41A0827 /* BookContent.swift in Sources */,
+				5BD10DFB8445B39ED258E81D /* BookCovers.swift in Sources */,
 				3B35DE7F1340D543D2C37D6B /* CleanPDFPage.swift in Sources */,
 				6454BD7FBBD2A00D84383D1C /* ComicReader.swift in Sources */,
 				1AC38C8F3E0AE51522DBE090 /* DeviceIdentity.swift in Sources */,

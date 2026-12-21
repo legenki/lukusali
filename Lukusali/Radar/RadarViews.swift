@@ -383,8 +383,7 @@ struct RemoteBookCell: View {
                         GeneratedCover(title: book.title, author: book.author, format: BookFormat(rawValue: book.format) ?? .txt)
                     }
                 }
-                .clipShape(RoundedRectangle(cornerRadius: 6, style: .continuous))
-                .shadow(color: .black.opacity(0.18), radius: 6, y: 3)
+                .hardbackFinish()
                 .accessibilityHidden(true)
             Text(book.title).font(.footnote.weight(.semibold)).lineLimit(2)
             Text(book.author).font(.caption).foregroundStyle(.secondary).lineLimit(1)

@@ -152,6 +152,7 @@ struct LibraryView: View {
             VStack(alignment: .leading, spacing: 10) {
                 Text(LibraryShelf.continueReading.title).font(.title2.bold()).padding(.horizontal)
                 ShelfScroller(books: row.books) { ContinueReadingCell(book: $0) }
+                ShelfLedge().padding(.horizontal)
             }
         }
         ForEach([LibraryShelf.favorites, .notStarted, .finished]) { shelf in
@@ -170,6 +171,7 @@ struct LibraryView: View {
                     .buttonStyle(.plain)
                     .padding(.horizontal)
                     ShelfScroller(books: row.books) { BookGridCell(book: $0).frame(width: 110) }
+                    ShelfLedge().padding(.horizontal)
                 }
             }
         }
@@ -491,55 +493,6 @@ struct TagPromptModifier: ViewModifier {
                 prompt.book = nil
             }
             Button("Cancel", role: .cancel) { prompt.book = nil }
-        }
-    }
-}
-
-// MARK: - Cover
-
-struct BookCoverView: View {
-    let book: Book
-
-    var body: some View {
-        Color.clear
-            .aspectRatio(0.68, contentMode: .fit)
-            .overlay {
-                if let img = CoverCache.shared.image(for: book.uid.uuidString, data: book.coverData) {
-                    Image(decorative: img, scale: 1).resizable().scaledToFill()
-                } else {
-                    GeneratedCover(title: book.title, author: book.author, format: book.format)
-                }
-            }
-        .clipShape(RoundedRectangle(cornerRadius: 6, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 6, style: .continuous).strokeBorder(.black.opacity(0.08)))
-        .shadow(color: .black.opacity(0.18), radius: 6, y: 3)
-    }
-}
-
-struct GeneratedCover: View {
-    let title: String
-    let author: String
-    let format: BookFormat
-
-    private var hue: Double {
-        let h = title.unicodeScalars.reduce(UInt32(7)) { ($0 &* 31) &+ $1.value }
-        return Double(h % 360) / 360
-    }
-
-    var body: some View {
-        ZStack {
-            LinearGradient(colors: [Color(hue: hue, saturation: 0.45, brightness: 0.62),
-                                    Color(hue: (hue + 0.08).truncatingRemainder(dividingBy: 1), saturation: 0.55, brightness: 0.38)],
-                           startPoint: .topLeading, endPoint: .bottomTrailing)
-            VStack(alignment: .leading, spacing: 6) {
-                Image(systemName: format.symbol).font(.caption).opacity(0.8)
-                Spacer()
-                Text(title).font(.system(.subheadline, design: .serif).weight(.semibold)).lineLimit(5)
-                Text(author).font(.caption2).opacity(0.8).lineLimit(2)
-            }
-            .foregroundStyle(.white)
-            .padding(10)
-            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
         }
     }
 }
