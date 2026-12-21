@@ -3,7 +3,7 @@ import SwiftUI
 import PDFKit
 
 @Observable
-final class PDFReaderController: NSObject, ReaderEngine {
+final class PDFReaderController: NSObject, ReaderEngine, PageCleanupTarget {
     let document: PDFDocument
     let url: URL
     var pageIndex = 0
@@ -16,9 +16,15 @@ final class PDFReaderController: NSObject, ReaderEngine {
     @ObservationIgnored private var searchResults: [UUID: PDFSelection] = [:]
     @ObservationIgnored private var autoTask: Task<Void, Never>?
     @ObservationIgnored private var speechPage = 0
+    @ObservationIgnored private let cleanupState = PDFCleanupState()
+    /// True while the document is put back into the view to redraw cleaned pages.
+    @ObservationIgnored private var reloading = false
 
     init?(url: URL) {
         guard let doc = PDFDocument(url: url) else { return nil }
+        // Before anything reads a page, so PDFKit makes every page a CleanPDFPage.
+        doc.delegate = CleanPageFactory.shared
+        assert(doc.pageCount == 0 || doc.page(at: 0) is CleanPDFPage, "PDF pages must be CleanPDFPage")
         if doc.isLocked { return nil }
         document = doc
         self.url = url
@@ -36,6 +42,7 @@ final class PDFReaderController: NSObject, ReaderEngine {
         toc = entries
         pdfView = PDFView()
         super.init()
+        PDFCleanupState.register(cleanupState, for: doc)
         pdfView.document = doc
         pdfView.autoScales = true
         #if os(iOS)
@@ -67,6 +74,7 @@ final class PDFReaderController: NSObject, ReaderEngine {
     }
 
     @objc private func pageChanged(_ n: Notification) {
+        guard !reloading else { return }
         if let page = pdfView.currentPage { pageIndex = document.index(for: page) }
     }
 
@@ -124,6 +132,37 @@ final class PDFReaderController: NSObject, ReaderEngine {
         #endif
         pdfView.autoScales = true
     }
+
+    // MARK: Page cleanup
+
+    func applyPageCleanup(_ settings: PageCleanupSettings) {
+        guard settings != cleanupState.snapshot.settings else { return }
+        cleanupState.set(settings)
+        redrawPages()
+    }
+
+    /// Makes PDFView draw every page again. PDFView keeps rendered tiles and offers no public call
+    /// to throw them away (`annotationsChanged(on:)` only rescans tooltips and thumbnails), so the
+    /// document is put back into the view, keeping the place, zoom and search highlights.
+    private func redrawPages() {
+        // Nothing drawn yet: the first draw already uses the new settings.
+        guard pdfView.window != nil, pdfView.document != nil else { return }
+        let destination = pdfView.currentDestination
+        let autoScales = pdfView.autoScales
+        let scale = pdfView.scaleFactor
+        let highlighted = pdfView.highlightedSelections
+        reloading = true
+        pdfView.document = nil
+        pdfView.document = document
+        if autoScales { pdfView.autoScales = true } else { pdfView.scaleFactor = scale }
+        if let destination, destination.page != nil { pdfView.go(to: destination) }
+        else if let page = document.page(at: pageIndex) { pdfView.go(to: page) }
+        pdfView.highlightedSelections = highlighted
+        reloading = false
+        if let page = pdfView.currentPage { pageIndex = document.index(for: page) }
+    }
+
+    deinit { cleanupState.images.removeAllObjects() }
 
     // MARK: Search
 
