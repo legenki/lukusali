@@ -1,6 +1,7 @@
 import Foundation
 import SwiftData
 import SwiftUI
+import Security
 import RadarKit
 
 @Observable
@@ -21,7 +22,7 @@ final class LibraryStore {
 
     func attach(container: ModelContainer) {
         self.container = container
-        seedCatalogsIfNeeded()
+        removeCatalogsOnce()
     }
 
     // MARK: Paths
@@ -304,33 +305,28 @@ final class LibraryStore {
         return Array(Set(books.flatMap(\.tags))).sorted()
     }
 
-    private func seedCatalogsIfNeeded() {
-        let key = "catalogs.seeded"
-        guard !UserDefaults.standard.bool(forKey: key) else { return replaceRetiredCatalogs() }
-        for (i, c) in OPDSCatalog.defaults.enumerated() {
-            context.insert(OPDSCatalog(title: c.0, urlString: c.1, order: i))
+    /// Catalogs were removed; on the first launch without them, delete their rows and saved logins.
+    private func removeCatalogsOnce() {
+        let key = "catalogs.removed"
+        guard !UserDefaults.standard.bool(forKey: key) else { return }
+        do {
+            try context.delete(model: OPDSCatalog.self)
+            try context.save()
+        } catch {
+            return // Try again on the next launch.
         }
-        try? context.save()
+        Self.deleteCatalogLogins()
+        UserDefaults.standard.removeObject(forKey: "catalogs.seeded")
         UserDefaults.standard.set(true, forKey: key)
     }
 
-    /// Swaps or removes presets that no longer work, keeping the user's own catalogs.
-    private func replaceRetiredCatalogs() {
-        guard let catalogs = try? context.fetch(FetchDescriptor<OPDSCatalog>()) else { return }
-        var changed = false
-        for c in catalogs where OPDSCatalog.removedDefaults.contains(c.urlString) {
-            context.delete(c)
-            changed = true
-        }
-        for c in catalogs where !OPDSCatalog.removedDefaults.contains(c.urlString) {
-            guard let (title, url) = OPDSCatalog.replacedDefaults[c.urlString],
-                  !catalogs.contains(where: { $0.urlString == url }) else { continue }
-            c.title = title
-            c.urlString = url
-            c.username = nil
-            changed = true
-        }
-        if changed { try? context.save() }
+    /// Deletes every login the catalogs kept in the Keychain (service `app.lukusali.reader.opds`).
+    nonisolated private static func deleteCatalogLogins() {
+        let query: [String: Any] = [kSecClass as String: kSecClassGenericPassword,
+                                    kSecAttrService as String: "app.lukusali.reader.opds"]
+        // The macOS file keychain can delete one match per call, so repeat until nothing is left.
+        var attempts = 1000
+        while attempts > 0, SecItemDelete(query as CFDictionary) == errSecSuccess { attempts -= 1 }
     }
 }
 

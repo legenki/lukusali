@@ -104,8 +104,6 @@ targets:
         UIFileSharingEnabled: true
         LSSupportsOpeningDocumentsInPlace: true
         UIBackgroundModes: [audio]
-        NSAppTransportSecurity:
-          NSAllowsArbitraryLoads: true
         CFBundleDocumentTypes: &doctypes
           - CFBundleTypeName: E-book
             CFBundleTypeRole: Viewer
@@ -187,7 +185,5 @@ targets:
         ITSAppUsesNonExemptEncryption: false
         NSLocalNetworkUsageDescription: Lukusali finds your other devices nearby so you can copy books between them.
         NSBonjourServices: [_lukusali._tcp]
-        NSAppTransportSecurity:
-          NSAllowsArbitraryLoads: true
         CFBundleDocumentTypes: *doctypes
         UTImportedTypeDeclarations: *imported

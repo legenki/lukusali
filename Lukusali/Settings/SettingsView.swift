@@ -6,7 +6,8 @@ import UniformTypeIdentifiers
 struct SettingsBackup: Codable {
     var version = 1
     var reader: ReaderSettings
-    var catalogs: [Catalog]
+    /// Written by versions that had OPDS catalogs. Old backups still import; their catalogs are ignored.
+    var catalogs: [Catalog]? = nil
     struct Catalog: Codable { var title: String; var url: String }
 }
 
@@ -21,9 +22,7 @@ struct BackupDocument: FileDocument {
 struct SettingsView: View {
     @State private var store = SettingsStore.shared
     @State private var library = LibraryStore.shared
-    @Query(sort: \OPDSCatalog.order) private var catalogs: [OPDSCatalog]
     @Query private var books: [Book]
-    @Environment(\.modelContext) private var context
     @State private var exporting = false
     @State private var importing = false
     @State private var backup: BackupDocument?
@@ -61,7 +60,6 @@ struct SettingsView: View {
             }
             Section("Library") {
                 NavigationLink { FoldersView() } label: { Label("Folders", systemImage: "folder") }
-                NavigationLink { CatalogsView() } label: { Label("Catalogs", systemImage: "globe") }
                 Button { Task { await library.scanAll() } } label: { Label("Rescan Library", systemImage: "arrow.clockwise") }
                     .disabled(library.isScanning)
                 Button { library.clearCaches(); message = String(localized: "Cache cleared.") } label: {
@@ -94,7 +92,7 @@ struct SettingsView: View {
             }
             Section("About") {
                 LabeledContent("Version", value: Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "1.0")
-                Text("Lukusali is a native reader for PDF, EPUB, FB2, MOBI, TXT, RTF, DOCX, HTML and CBZ with OPDS catalogs, read aloud, speed reading and hands-free scrolling. Its feature set is inspired by Librera Reader.")
+                Text("Lukusali is a native reader for PDF, EPUB, FB2, MOBI, DjVu, TXT, RTF, DOCX, HTML and CBZ with read aloud, speed reading and hands-free scrolling. Its feature set is inspired by Librera Reader.")
                     .font(.footnote).foregroundStyle(.secondary)
             }
         }
@@ -116,7 +114,7 @@ struct SettingsView: View {
     }
 
     private func makeBackup() {
-        let b = SettingsBackup(reader: store.reader, catalogs: catalogs.map { .init(title: $0.title, url: $0.urlString) })
+        let b = SettingsBackup(reader: store.reader)
         let enc = JSONEncoder()
         enc.outputFormatting = [.prettyPrinted, .sortedKeys]
         guard let data = try? enc.encode(b) else { return }
@@ -132,10 +130,6 @@ struct SettingsView: View {
             return
         }
         store.reader = b.reader
-        let existing = Set(catalogs.map(\.urlString))
-        for (i, c) in b.catalogs.enumerated() where !existing.contains(c.url) {
-            context.insert(OPDSCatalog(title: c.title, urlString: c.url, order: catalogs.count + i))
-        }
         message = String(localized: "Settings restored.")
     }
 }

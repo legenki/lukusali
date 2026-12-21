@@ -224,6 +224,9 @@ final class WatchedFolder {
     }
 }
 
+/// Unused since OPDS catalogs were removed. It stays in the SwiftData schema because dropping a model
+/// forces a store migration, and if that failed `LukusaliApp` would fall back to an empty in-memory library.
+/// `LibraryStore.removeCatalogsOnce()` deletes its rows.
 @Model
 final class OPDSCatalog {
     @Attribute(.unique) var uid: UUID
@@ -238,23 +241,4 @@ final class OPDSCatalog {
         self.urlString = urlString
         self.order = order
     }
-
-    var url: URL? { URL(string: urlString) }
-
-    static let defaults: [(String, String)] = [
-        ("Project Gutenberg", "https://www.gutenberg.org/ebooks.opds/"),
-        ("Wikisource", "https://ws-export.wmcloud.org/opds/en/Ready_for_export.xml"),
-    ]
-
-    /// Presets that stopped working, mapped to the preset that replaces them.
-    static let replacedDefaults: [String: (String, String)] = [
-        // Standard Ebooks' OPDS feed now requires a Patrons Circle login.
-        "https://standardebooks.org/feeds/opds": defaults[1],
-    ]
-
-    /// Presets that stopped working and have no replacement; they are removed.
-    static let removedDefaults: Set<String> = [
-        // Feedbooks became the Cantook Market store; its public-domain feed returns 404.
-        "https://catalog.feedbooks.com/catalog/public_domain.atom",
-    ]
 }

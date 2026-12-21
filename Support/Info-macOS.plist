@@ -51,11 +51,6 @@
 	<false/>
 	<key>LSApplicationCategoryType</key>
 	<string>public.app-category.books</string>
-	<key>NSAppTransportSecurity</key>
-	<dict>
-		<key>NSAllowsArbitraryLoads</key>
-		<true/>
-	</dict>
 	<key>NSBonjourServices</key>
 	<array>
 		<string>_lukusali._tcp</string>
