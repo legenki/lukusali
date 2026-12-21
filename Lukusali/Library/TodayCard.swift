@@ -7,15 +7,21 @@ struct TodayCard: View {
     var compact: Bool = false
     @Query(sort: \ReadingDay.day, order: .reverse) private var days: [ReadingDay]
 
-    private var week: [(day: Date, seconds: Int, pages: Int)] {
+    private func week(at date: Date) -> [(day: Date, seconds: Int, pages: Int)] {
         let recent = Dictionary(days.prefix(14).map { ($0.day, (seconds: $0.seconds, pages: $0.pages)) },
                                 uniquingKeysWith: { a, _ in a })
-        return ReadingMath.week(days: recent, today: .now, calendar: .current)
+        return ReadingMath.week(days: recent, today: date, calendar: .current)
     }
 
     var body: some View {
-        let week = self.week
-        let today = week.last ?? (day: .now, seconds: 0, pages: 0)
+        TimelineView(.everyMinute) { context in
+            content(week: week(at: context.date), date: context.date)
+        }
+    }
+
+    @ViewBuilder
+    private func content(week: [(day: Date, seconds: Int, pages: Int)], date: Date) -> some View {
+        let today = week.last ?? (day: date, seconds: 0, pages: 0)
         let summary = Text("\(today.seconds / 60) min · \(today.pages) pages").font(.subheadline.weight(.semibold))
         Group {
             if compact {
@@ -54,13 +60,26 @@ struct TodayCard: View {
     }
 }
 
+private let hourMinuteFormatter: DateComponentsFormatter = {
+    let f = DateComponentsFormatter()
+    f.allowedUnits = [.hour, .minute]
+    f.unitsStyle = .abbreviated
+    return f
+}()
+
+private let minuteFormatter: DateComponentsFormatter = {
+    let f = DateComponentsFormatter()
+    f.allowedUnits = [.minute]
+    f.unitsStyle = .abbreviated
+    return f
+}()
+
 /// "3 h 10 min left" at this book's measured reading speed, or nil until it is known.
 func timeLeftText(_ book: Book) -> String? {
-    guard let seconds = ReadingMath.timeLeft(progress: book.progress, readSeconds: book.readSeconds, readProgress: book.readProgress)
+    guard let measured = ReadingMath.timeLeft(progress: book.progress, readSeconds: book.readSeconds, readProgress: book.readProgress)
     else { return nil }
-    let formatter = DateComponentsFormatter()
-    formatter.allowedUnits = seconds >= 3600 ? [.hour, .minute] : [.minute]
-    formatter.unitsStyle = .abbreviated
+    let seconds = max(60, measured)
+    let formatter = seconds >= 3600 ? hourMinuteFormatter : minuteFormatter
     guard let text = formatter.string(from: seconds) else { return nil }
     return String(localized: "\(text) left")
 }
