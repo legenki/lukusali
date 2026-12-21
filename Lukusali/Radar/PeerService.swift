@@ -42,7 +42,13 @@ final class PeerService {
     private(set) var linkResult: LinkResult?
     /// Each linked device's remembered first five books, by device id.
     private(set) var previews: [String: DevicePreview] = [:]
-    @ObservationIgnored private var previewTasks: [String: Task<Void, Never>] = [:]
+    /// The running preview fetch per device; the token tells a finished task whether it is still the current one.
+    @ObservationIgnored private var previewTasks: [String: (token: UUID, task: Task<Void, Never>)] = [:]
+    /// When each device's last preview fetch started, successful or not, so a failing device is not retried
+    /// on every browse update.
+    @ObservationIgnored private var lastPreviewAttempt: [String: Date] = [:]
+    /// Devices whose stored preview has already been read from disk.
+    @ObservationIgnored private var loadedPreviewIDs: Set<String> = []
 
     enum LinkResult: Equatable {
         case linked(String)
@@ -684,7 +690,9 @@ final class PeerService {
     func unlink(_ id: String) {
         try? store.remove(id: id)
         linked = store.all()
-        previewTasks.removeValue(forKey: id)?.cancel()
+        previewTasks.removeValue(forKey: id)?.task.cancel()
+        lastPreviewAttempt[id] = nil
+        loadedPreviewIDs.remove(id)
         previews[id] = nil
         DevicePreviewStore.shared.remove(deviceID: id)
         for session in servedSessions.removeValue(forKey: id) ?? [] {
@@ -698,15 +706,27 @@ final class PeerService {
 
     /// Fetches the preview of every linked device that is nearby and due for one.
     func refreshPreviews(screenReopened: Bool) {
+        // Reopening the screen refetches, but not within this long of the last attempt
+        // (for example when coming back from a device's library).
+        let reopenCooldown: TimeInterval = 60
+        let now = Date.now
         for link in linked {
-            if previews[link.id] == nil { previews[link.id] = DevicePreviewStore.shared.preview(for: link.id) }
-            guard nearby.contains(where: { $0.id == link.id }), previewTasks[link.id] == nil,
-                  DevicePreview.shouldRefresh(last: previews[link.id]?.fetchedAt, now: .now, screenReopened: screenReopened)
-            else { continue }
-            previewTasks[link.id] = Task { [weak self] in
-                await self?.fetchPreview(link.id)
-                self?.previewTasks[link.id] = nil
+            let id = link.id
+            if loadedPreviewIDs.insert(id).inserted, let stored = DevicePreviewStore.shared.preview(for: id) {
+                previews[id] = stored
             }
+            guard nearby.contains(where: { $0.id == id }), previewTasks[id] == nil else { continue }
+            let attempt = lastPreviewAttempt[id]
+            if screenReopened, let attempt, now.timeIntervalSince(attempt) < reopenCooldown { continue }
+            let last = [attempt, previews[id]?.fetchedAt].compactMap { $0 }.max()
+            guard DevicePreview.shouldRefresh(last: last, now: now, screenReopened: screenReopened) else { continue }
+            lastPreviewAttempt[id] = now
+            let token = UUID()
+            let task = Task { [weak self] in
+                await self?.fetchPreview(id)
+                if self?.previewTasks[id]?.token == token { self?.previewTasks[id] = nil }
+            }
+            previewTasks[id] = (token, task)
         }
     }
 

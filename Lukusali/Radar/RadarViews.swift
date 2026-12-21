@@ -10,13 +10,15 @@ import UIKit
 
 struct DevicesView: View {
     @State private var radar = PeerService.shared
+    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
 
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 18) {
                 if radar.localNetworkDenied { LocalNetworkDeniedView().padding(16).readingRoomCard() }
                 Text("My Devices").font(.title2.bold())
-                LazyVGrid(columns: [GridItem(.adaptive(minimum: 340), spacing: 18, alignment: .top)], spacing: 18) {
+                LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 18, alignment: .top),
+                                         count: horizontalSizeClass == .compact ? 1 : 2), spacing: 18) {
                     ForEach(radar.linked) { link in
                         let isNearby = radar.nearby.contains { $0.id == link.id }
                         let card = DeviceCard(link: link, isNearby: isNearby, preview: radar.previews[link.id])
