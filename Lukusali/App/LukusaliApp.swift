@@ -6,7 +6,7 @@ struct LukusaliApp: App {
     let container: ModelContainer
 
     init() {
-        let schema = Schema([Book.self, BookmarkItem.self, HighlightItem.self, WatchedFolder.self, OPDSCatalog.self])
+        let schema = Schema([Book.self, BookmarkItem.self, HighlightItem.self, WatchedFolder.self, OPDSCatalog.self, ReadingDay.self])
         do {
             container = try ModelContainer(for: schema)
         } catch {

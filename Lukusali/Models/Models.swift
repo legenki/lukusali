@@ -130,6 +130,9 @@ final class Book {
     var pageCleanupStrength: Double?
     /// Where the reader last stopped, as a label such as "Chapter 4"; shown on the library cards.
     var positionNote: String?
+    /// Seconds spent and progress covered while reading time was counted; give the reading speed.
+    var readSeconds: Double = 0
+    var readProgress: Double = 0
     @Attribute(.externalStorage) var coverData: Data?
 
     @Relationship(deleteRule: .cascade, inverse: \BookmarkItem.book) var bookmarks: [BookmarkItem] = []
@@ -167,6 +170,20 @@ extension Book {
             pageCleanupRaw = newValue?.mode.rawValue
             pageCleanupStrength = newValue?.strength
         }
+    }
+}
+
+/// Reading on this device for one local day. Never synced or sent anywhere.
+@Model
+final class ReadingDay {
+    @Attribute(.unique) var day: Date
+    var seconds: Int
+    var pages: Int
+
+    init(day: Date, seconds: Int = 0, pages: Int = 0) {
+        self.day = day
+        self.seconds = seconds
+        self.pages = pages
     }
 }
 

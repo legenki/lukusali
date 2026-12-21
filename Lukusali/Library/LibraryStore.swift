@@ -326,6 +326,41 @@ final class LibraryStore {
         var attempts = 1000
         while attempts > 0, SecItemDelete(query as CFDictionary) == errSecSuccess { attempts -= 1 }
     }
+
+    // MARK: Reading activity
+
+    private func readingDay(_ day: Date) -> ReadingDay {
+        if let existing = try? context.fetch(FetchDescriptor<ReadingDay>(predicate: #Predicate { $0.day == day })).first {
+            return existing
+        }
+        let created = ReadingDay(day: day)
+        context.insert(created)
+        return created
+    }
+
+    /// Adds counted seconds (already split by day) and pages read.
+    func addReading(seconds: [(day: Date, seconds: Int)], pages: Int, pagesDay: Date) {
+        for part in seconds { readingDay(part.day).seconds += part.seconds }
+        if pages > 0 { readingDay(pagesDay).pages += pages }
+        try? context.save()
+    }
+
+    func addReadingSpeed(_ book: Book, seconds: Double, progress: Double) {
+        guard seconds > 0 else { return }
+        book.readSeconds += seconds
+        book.readProgress += max(0, progress)
+        try? context.save()
+    }
+
+    /// Deletes all reading activity and every book's reading speed.
+    func clearReadingActivity() {
+        try? context.delete(model: ReadingDay.self)
+        for book in (try? context.fetch(FetchDescriptor<Book>())) ?? [] {
+            book.readSeconds = 0
+            book.readProgress = 0
+        }
+        try? context.save()
+    }
 }
 
 // MARK: - Router
