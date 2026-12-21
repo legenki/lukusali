@@ -34,19 +34,28 @@ extension LibraryShelf {
     }
 }
 
-/// The Import Files and Add Folder pickers, attached once at the root so a request opens exactly one picker.
+/// Import and Add Folder requests of one scene, so a request opens a picker only in the scene that made it.
+@Observable
+final class LibraryRequests {
+    var showImporter = false
+    var showFolderPicker = false
+}
+
+/// The Import Files and Add Folder pickers, attached once per scene root so a request opens exactly one picker.
 struct LibraryImporters: ViewModifier {
     @State private var library = LibraryStore.shared
+    @Environment(LibraryRequests.self) private var requests
 
     func body(content: Content) -> some View {
+        @Bindable var requests = requests
         content
-            .fileImporter(isPresented: $library.showImporter, allowedContentTypes: BookFormat.importableTypes,
+            .fileImporter(isPresented: $requests.showImporter, allowedContentTypes: BookFormat.importableTypes,
                           allowsMultipleSelection: true) { result in
                 if case .success(let urls) = result { Task { _ = await library.importFiles(urls) } }
             }
             // A second file importer on the same view is ignored, so this one hangs off a background view.
             .background {
-                Color.clear.fileImporter(isPresented: $library.showFolderPicker, allowedContentTypes: [.folder]) { result in
+                Color.clear.fileImporter(isPresented: $requests.showFolderPicker, allowedContentTypes: [.folder]) { result in
                     if case .success(let url) = result { Task { await library.addFolder(url) } }
                 }
             }
@@ -56,6 +65,7 @@ struct LibraryImporters: ViewModifier {
 struct LibraryView: View {
     @Query private var books: [Book]
     @State private var library = LibraryStore.shared
+    @Environment(LibraryRequests.self) private var requests
     @AppStorage("library.grid") private var grid = true
     @AppStorage("library.sort") private var sort: LibrarySort = .added
     @AppStorage("library.ascending") private var ascending = false
@@ -69,7 +79,16 @@ struct LibraryView: View {
     var fixedFilter: LibraryFilter?
 
     private var query: String { search.trimmingCharacters(in: .whitespaces) }
-    private var showsShelves: Bool { fixedFilter == nil && query.isEmpty }
+    private var showsShelves: Bool { fixedFilter == nil && filter == .all && query.isEmpty }
+
+    private var sectionTitle: Text {
+        switch filter {
+        case .all: Text("All Books")
+        case .shelf(let shelf): Text(shelf.title)
+        case .format(let format): Text(verbatim: format.displayName)
+        case .tag(let tag): Text(verbatim: "#\(tag)")
+        }
+    }
 
     var body: some View {
         Group {
@@ -79,8 +98,8 @@ struct LibraryView: View {
                 } description: {
                     Text("Import PDF, EPUB, FB2, MOBI, DjVu, TXT, RTF, DOCX, HTML or CBZ files, or add a folder.")
                 } actions: {
-                    Button("Import Books") { library.showImporter = true }.buttonStyle(.glassProminent)
-                    Button("Add Folder") { library.showFolderPicker = true }.buttonStyle(.glass)
+                    Button("Import Books") { requests.showImporter = true }.buttonStyle(.glassProminent)
+                    Button("Add Folder") { requests.showFolderPicker = true }.buttonStyle(.glass)
                 }
             } else {
                 ScrollView {
@@ -122,9 +141,6 @@ struct LibraryView: View {
             .modifier(RadarLinkingModifier())
         }
         #endif
-        .alert("Error", isPresented: Binding(get: { library.lastError != nil }, set: { if !$0 { library.lastError = nil } })) {
-            Button("OK") { library.lastError = nil }
-        } message: { Text(library.lastError ?? "") }
     }
 
     // MARK: Shelves
@@ -163,7 +179,7 @@ struct LibraryView: View {
     private func allBooks(_ items: [Book]) -> some View {
         VStack(alignment: .leading, spacing: 12) {
             HStack {
-                if fixedFilter == nil { Text("All Books").font(.title2.bold()) }
+                if fixedFilter == nil { sectionTitle.font(.title2.bold()) }
                 Spacer()
                 controls
             }
@@ -240,8 +256,8 @@ struct LibraryView: View {
         if fixedFilter == nil {
             ToolbarItem(placement: .primaryAction) {
                 Menu {
-                    Button { library.showImporter = true } label: { Label("Import Files…", systemImage: "doc.badge.plus") }
-                    Button { library.showFolderPicker = true } label: { Label("Add Folder…", systemImage: "folder.badge.plus") }
+                    Button { requests.showImporter = true } label: { Label("Import Files…", systemImage: "doc.badge.plus") }
+                    Button { requests.showFolderPicker = true } label: { Label("Add Folder…", systemImage: "folder.badge.plus") }
                 } label: {
                     Label("Add", systemImage: "plus")
                 }
@@ -422,7 +438,7 @@ struct BookMenu: View {
         Button { book.isFavorite.toggle() } label: {
             Label(book.isFavorite ? "Remove from Favorites" : "Add to Favorites", systemImage: book.isFavorite ? "star.slash" : "star")
         }
-        Button { book.isFinished.toggle(); if book.isFinished { book.progress = 1 } } label: {
+        Button { book.isFinished.toggle(); book.progress = book.isFinished ? 1 : 0 } label: {
             Label(book.isFinished ? "Mark as Unread" : "Mark as Finished", systemImage: book.isFinished ? "circle" : "checkmark.circle")
         }
         Menu {

@@ -49,7 +49,7 @@
 - Grid and list views with real covers, authors and series
 - Watched folders that are rescanned automatically
 - Author and title parsed from file names when a book has no metadata
-- Favorites, recent books, authors and formats
+- Library, Notes, Devices and Search tabs; filters by shelf, format and tag
 - Search by title, author or tag
 
 **Reading**

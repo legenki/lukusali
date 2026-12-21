@@ -44,13 +44,21 @@ struct LukusaliApp: App {
     }
 }
 
+extension FocusedValues {
+    @Entry var libraryRequests: LibraryRequests?
+}
+
 struct LibraryCommands: Commands {
+    @FocusedValue(\.libraryRequests) private var requests
+
     var body: some Commands {
         CommandGroup(after: .newItem) {
-            Button("Import Books…") { LibraryStore.shared.showImporter = true }
+            Button("Import Books…") { requests?.showImporter = true }
                 .keyboardShortcut("o", modifiers: [.command])
-            Button("Add Folder…") { LibraryStore.shared.showFolderPicker = true }
+                .disabled(requests == nil)
+            Button("Add Folder…") { requests?.showFolderPicker = true }
                 .keyboardShortcut("o", modifiers: [.command, .shift])
+                .disabled(requests == nil)
             Divider()
             Button("Rescan Library") { Task { await LibraryStore.shared.scanAll() } }
                 .keyboardShortcut("r", modifiers: [.command, .shift])

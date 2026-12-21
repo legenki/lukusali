@@ -12,9 +12,6 @@ final class LibraryStore {
     var isScanning = false
     var scanProgress: String = ""
     var lastError: String?
-    /// Requests from menu commands.
-    var showImporter = false
-    var showFolderPicker = false
 
     @ObservationIgnored private var folderURLs: [UUID: URL] = [:]
 

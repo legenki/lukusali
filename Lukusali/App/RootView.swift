@@ -9,6 +9,7 @@ enum AppTab: String, Hashable {
 struct RootView: View {
     @State private var router = ReaderRouter.shared
     @State private var library = LibraryStore.shared
+    @State private var requests = LibraryRequests()
     @SceneStorage("root.tab") private var selection: AppTab = .library
     @State private var customization = TabViewCustomization()
     @Environment(\.openWindow) private var openWindow
@@ -108,7 +109,12 @@ struct RootView: View {
         .frame(minWidth: 720, minHeight: 480)
         #endif
         .modifier(TagPromptModifier())
+        .environment(requests)
+        .focusedSceneValue(\.libraryRequests, requests)
         .modifier(LibraryImporters())
+        .alert("Error", isPresented: Binding(get: { library.lastError != nil }, set: { if !$0 { library.lastError = nil } })) {
+            Button("OK") { library.lastError = nil }
+        } message: { Text(library.lastError ?? "") }
         .modifier(RadarLinkingModifier())
         .onOpenURL { url in Task { await library.importAndOpen(url) } }
         .task { WebViewPool.warmUp(); await library.scanAll() }
