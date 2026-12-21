@@ -2,6 +2,19 @@ import Foundation
 import SwiftUI
 import PDFKit
 
+#if os(iOS)
+/// Keeps the zoom range at 1×–5× of the fit scale as the view's size changes.
+final class ZoomingPDFView: PDFView {
+    override func layoutSubviews() {
+        super.layoutSubviews()
+        let fit = scaleFactorForSizeToFit
+        guard fit > 0 else { return }
+        minScaleFactor = fit
+        maxScaleFactor = fit * 5
+    }
+}
+#endif
+
 @Observable
 final class PDFReaderController: NSObject, ReaderEngine, PageCleanupTarget {
     let document: PDFDocument
@@ -19,6 +32,8 @@ final class PDFReaderController: NSObject, ReaderEngine, PageCleanupTarget {
     @ObservationIgnored private let cleanupState = PDFCleanupState()
     /// True while the document is put back into the view to redraw cleaned pages.
     @ObservationIgnored private var reloading = false
+    /// The layout the page was last fitted for.
+    @ObservationIgnored private var fittedLayout: String?
 
     init?(url: URL) {
         guard let doc = PDFDocument(url: url) else { return nil }
@@ -40,7 +55,11 @@ final class PDFReaderController: NSObject, ReaderEngine, PageCleanupTarget {
         }
         if let root = doc.outlineRoot { walk(root, level: 0) }
         toc = entries
+        #if os(iOS)
+        pdfView = ZoomingPDFView()
+        #else
         pdfView = PDFView()
+        #endif
         super.init()
         PDFCleanupState.register(cleanupState, for: doc)
         pdfView.document = doc
@@ -52,10 +71,18 @@ final class PDFReaderController: NSObject, ReaderEngine, PageCleanupTarget {
         tap.cancelsTouchesInView = false
         tap.delegate = self
         pdfView.addGestureRecognizer(tap)
+        let doubleTap = UITapGestureRecognizer(target: self, action: #selector(handleDoubleTap(_:)))
+        doubleTap.numberOfTapsRequired = 2
+        doubleTap.delegate = self
+        pdfView.addGestureRecognizer(doubleTap)
+        tap.require(toFail: doubleTap)
         #endif
         NotificationCenter.default.addObserver(self, selector: #selector(pageChanged(_:)), name: .PDFViewPageChanged, object: pdfView)
         NotificationCenter.default.addObserver(self, selector: #selector(selectionChanged(_:)), name: .PDFViewSelectionChanged, object: pdfView)
     }
+
+    /// Whether the page is zoomed in past the fit scale.
+    var isZoomed: Bool { pdfView.scaleFactor > pdfView.scaleFactorForSizeToFit * 1.05 }
 
     var pageCount: Int { document.pageCount }
     var supportsTextFeatures: Bool { true }
@@ -87,7 +114,24 @@ final class PDFReaderController: NSObject, ReaderEngine, PageCleanupTarget {
     @objc private func handleTap(_ g: UITapGestureRecognizer) {
         let p = g.location(in: pdfView)
         if pdfView.currentSelection != nil { pdfView.clearSelection(); return }
-        onTap?(CGPoint(x: p.x / max(1, pdfView.bounds.width), y: p.y / max(1, pdfView.bounds.height)))
+        let n = CGPoint(x: p.x / max(1, pdfView.bounds.width), y: p.y / max(1, pdfView.bounds.height))
+        onTap?(isZoomed ? CGPoint(x: 0.5, y: n.y) : n)
+    }
+
+    @objc private func handleDoubleTap(_ g: UITapGestureRecognizer) {
+        let fit = pdfView.scaleFactorForSizeToFit
+        guard fit > 0 else { return }
+        if isZoomed {
+            pdfView.autoScales = true
+            return
+        }
+        let p = g.location(in: pdfView)
+        guard let page = pdfView.page(for: p, nearest: true) else { return }
+        let target = fit * 2.5
+        let point = pdfView.convert(p, to: page)
+        pdfView.scaleFactor = target
+        let size = CGSize(width: pdfView.bounds.width / target, height: pdfView.bounds.height / target)
+        pdfView.go(to: CGRect(x: point.x - size.width / 2, y: point.y - size.height / 2, width: size.width, height: size.height), on: page)
     }
     #endif
 
@@ -130,7 +174,12 @@ final class PDFReaderController: NSObject, ReaderEngine, PageCleanupTarget {
         pdfView.pageShadowsEnabled = s.pdfPageShadows
         pdfView.backgroundColor = s.pdfApplyTheme && s.isDark ? .white : .underPageBackgroundColor
         #endif
-        pdfView.autoScales = true
+        // Fit the page only when the layout changes, so a pinch zoom survives other setting changes.
+        let layout = "\(s.pdfLayout.rawValue)-\(s.pdfHorizontal)"
+        if layout != fittedLayout {
+            fittedLayout = layout
+            pdfView.autoScales = true
+        }
     }
 
     // MARK: Page cleanup
