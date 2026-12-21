@@ -12,41 +12,61 @@ struct DevicesView: View {
     @State private var radar = PeerService.shared
 
     var body: some View {
-        List {
-            if radar.localNetworkDenied {
-                Section { LocalNetworkDeniedView() }
-            }
-            Section("My Devices") {
-                if radar.linked.isEmpty {
-                    Text("No linked devices yet. Open Lukusali on your other device, keep both close together and tap Link Device on one of them.")
-                        .font(.callout)
-                        .foregroundStyle(.secondary)
-                }
-                ForEach(radar.linked) { link in
-                    let isNearby = radar.nearby.contains { $0.id == link.id }
-                    NavigationLink {
-                        DeviceLibraryView(peerID: link.id, name: link.name)
-                    } label: {
-                        DeviceRow(name: link.name, isNearby: isNearby)
-                    }
-                    .disabled(!isNearby)
-                    .contextMenu {
-                        Button("Unlink", systemImage: "link.badge.minus", role: .destructive) { radar.unlink(link.id) }
-                    }
-                    .swipeActions {
-                        Button("Unlink", role: .destructive) { radar.unlink(link.id) }
+        ScrollView {
+            VStack(alignment: .leading, spacing: 18) {
+                if radar.localNetworkDenied { LocalNetworkDeniedView().padding(16).readingRoomCard() }
+                Text("My Devices").font(.title2.bold())
+                LazyVGrid(columns: [GridItem(.adaptive(minimum: 340), spacing: 18, alignment: .top)], spacing: 18) {
+                    ForEach(radar.linked) { link in
+                        let isNearby = radar.nearby.contains { $0.id == link.id }
+                        let card = DeviceCard(link: link, isNearby: isNearby, preview: radar.previews[link.id])
+                        Group {
+                            if isNearby {
+                                NavigationLink { DeviceLibraryView(peerID: link.id, name: link.name) } label: { card }
+                                    .buttonStyle(.plain)
+                            } else {
+                                card
+                            }
+                        }
+                        .contextMenu {
+                            Button("Unlink", systemImage: "link.badge.minus", role: .destructive) { radar.unlink(link.id) }
+                        }
                     }
                 }
-            }
-            let ready = radar.nearby.filter { peer in peer.isLinking && !radar.linked.contains { $0.id == peer.id } }
-            if !ready.isEmpty {
-                Section("Ready to Link") {
+                let ready = radar.nearby.filter { peer in peer.isLinking && !radar.linked.contains { $0.id == peer.id } }
+                if !ready.isEmpty {
+                    Text("Ready to Link").font(.title2.bold())
                     ForEach(ready) { peer in
-                        Button { radar.startJoin(to: peer) } label: { Label("Link with \(peer.name)", systemImage: "link") }
-                            .disabled(radar.joiningPeerName != nil)
+                        Button { radar.startJoin(to: peer) } label: {
+                            HStack(spacing: 12) {
+                                IconTile("link", selected: true, size: 30)
+                                Text("Link with \(peer.name)").font(.body.weight(.medium))
+                                Spacer(minLength: 0)
+                            }
+                            .padding(16)
+                            .readingRoomCard(radius: 20)
+                            .contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain)
+                        .disabled(radar.joiningPeerName != nil)
                     }
                 }
+                Button { radar.startLinking() } label: {
+                    HStack(spacing: 12) {
+                        Image(systemName: "plus").foregroundStyle(ReadingRoom.accent)
+                        Text("Link another device — open Lukusali on it and keep both close together.")
+                            .font(.callout).foregroundStyle(.secondary).multilineTextAlignment(.leading)
+                        Spacer(minLength: 0)
+                    }
+                    .padding(16)
+                    .overlay(RoundedRectangle(cornerRadius: 20, style: .continuous)
+                        .strokeBorder(.secondary.opacity(0.35), style: StrokeStyle(lineWidth: 1, dash: [5, 4])))
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .disabled(radar.joiningPeerName != nil)
             }
+            .padding()
         }
         .navigationTitle("Devices")
         .readingRoomBackground()
@@ -90,21 +110,103 @@ struct RadarLinkingModifier: ViewModifier {
     }
 }
 
-struct DeviceRow: View {
-    let name: String
+/// A linked device with its first five books. Away devices show the remembered covers, dimmed.
+struct DeviceCard: View {
+    let link: LinkedDevice
     let isNearby: Bool
+    let preview: DevicePreview?
 
     var body: some View {
-        HStack {
-            Label(name, systemImage: "laptopcomputer.and.iphone")
-            Spacer()
-            Circle()
-                .fill(isNearby ? Color.green : Color.secondary.opacity(0.4))
-                .frame(width: 8, height: 8)
-            (isNearby ? Text("Nearby") : Text("Not nearby"))
-                .font(.caption)
-                .foregroundStyle(.secondary)
+        VStack(alignment: .leading, spacing: 14) {
+            HStack(spacing: 12) {
+                IconTile("laptopcomputer.and.iphone", selected: isNearby, size: 36)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(link.name).font(.headline).foregroundStyle(isNearby ? .primary : .secondary)
+                    if let preview {
+                        Text("\(preview.totalBooks) books").font(.caption).foregroundStyle(.secondary)
+                    }
+                }
+                Spacer()
+                StatusPill(isNearby: isNearby)
+            }
+            HStack(alignment: .bottom, spacing: 10) {
+                if let entries = preview?.entries, !entries.isEmpty {
+                    ForEach(entries, id: \.id) { entry in
+                        cover(entry)
+                    }
+                } else {
+                    ForEach(0..<5, id: \.self) { _ in
+                        RoundedRectangle(cornerRadius: 4, style: .continuous)
+                            .strokeBorder(.secondary.opacity(0.4), style: StrokeStyle(lineWidth: 1, dash: [3, 3]))
+                            .aspectRatio(0.68, contentMode: .fit).frame(maxWidth: 52)
+                    }
+                }
+            }
+            .opacity(isNearby ? 1 : 0.4)
+            ShelfLedge()
+            HStack {
+                footerText.font(.caption.weight(.medium)).lineLimit(1)
+                Spacer()
+                if isNearby {
+                    Text("Browse").font(.subheadline.weight(.semibold))
+                    Image(systemName: "chevron.right").font(.caption.weight(.semibold))
+                }
+            }
         }
+        .padding(18)
+        .readingRoomCard(radius: 26)
+    }
+
+    @ViewBuilder private func cover(_ entry: DevicePreview.Entry) -> some View {
+        let face = Color.clear.aspectRatio(0.68, contentMode: .fit)
+            .overlay {
+                if let img = coverImage(entry) {
+                    Image(decorative: img, scale: 1).resizable().scaledToFill()
+                } else {
+                    GeneratedCover(title: entry.title, author: entry.author, format: BookFormat(rawValue: entry.format) ?? .txt)
+                }
+            }
+            .hardbackFinish()
+            .frame(maxWidth: 52)
+        if entry.id == preview?.entries.first?.id && entry.isInProgress {
+            OpenBookCover { face }
+        } else {
+            face
+        }
+    }
+
+    /// The stored cover, cached by device, book and fetch time: a refetch reuses the same file names.
+    private func coverImage(_ entry: DevicePreview.Entry) -> CGImage? {
+        guard let preview, let url = DevicePreviewStore.shared.coverURL(deviceID: link.id, entry: entry) else { return nil }
+        let key = "devicepreview/\(link.id)/\(entry.id)/\(preview.fetchedAt.timeIntervalSince1970)"
+        return CoverCache.shared.image(for: key, data: nil)
+            ?? CoverCache.shared.image(for: key, data: try? Data(contentsOf: url))
+    }
+
+    private var footerText: Text {
+        if !isNearby {
+            if let preview {
+                return Text("Last seen \(preview.fetchedAt.formatted(.relative(presentation: .named)))").foregroundStyle(.secondary)
+            }
+            return Text("Not nearby").foregroundStyle(.secondary)
+        }
+        if let first = preview?.entries.first, first.isInProgress {
+            return Text("Reading “\(first.title)” · \(Formatters.percent(first.progress))").foregroundStyle(ReadingRoom.accent)
+        }
+        return Text("\(preview?.totalBooks ?? 0) books").foregroundStyle(.secondary)
+    }
+}
+
+private struct StatusPill: View {
+    let isNearby: Bool
+    var body: some View {
+        HStack(spacing: 6) {
+            Circle().fill(isNearby ? ReadingRoom.positive : Color.secondary.opacity(0.5)).frame(width: 7, height: 7)
+                .shadow(color: isNearby ? ReadingRoom.positive.opacity(0.8) : .clear, radius: 3)
+            (isNearby ? Text("Nearby") : Text("Not nearby")).font(.caption.weight(.medium)).foregroundStyle(.secondary)
+        }
+        .padding(.horizontal, 10).padding(.vertical, 5)
+        .background((isNearby ? ReadingRoom.positive : Color.secondary).opacity(0.14), in: Capsule())
     }
 }
 

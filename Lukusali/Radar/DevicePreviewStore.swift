@@ -32,7 +32,11 @@ final class DevicePreviewStore {
     }
 
     func coverURL(deviceID: String, entry: DevicePreview.Entry) -> URL? {
-        entry.coverFile.map { folder(deviceID).appending(path: $0) }
+        // Only a plain file name, so a tampered preview.json cannot point outside the folder.
+        guard let file = entry.coverFile else { return nil }
+        let name = (file as NSString).lastPathComponent
+        guard !name.isEmpty, name != ".", name != "..", name != "/" else { return nil }
+        return folder(deviceID).appending(path: name)
     }
 
     /// Replaces the device's preview in one step: writes a new folder, then swaps it in.

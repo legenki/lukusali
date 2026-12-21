@@ -40,6 +40,9 @@ final class PeerService {
     private(set) var confirmingPeerName: String?
     /// How the last linking attempt ended, shown until the person dismisses it. Not set when they cancelled here.
     private(set) var linkResult: LinkResult?
+    /// Each linked device's remembered first five books, by device id.
+    private(set) var previews: [String: DevicePreview] = [:]
+    @ObservationIgnored private var previewTasks: [String: Task<Void, Never>] = [:]
 
     enum LinkResult: Equatable {
         case linked(String)
@@ -173,6 +176,7 @@ final class PeerService {
         devicesScreens += 1
         linked = store.all()
         updateNetworking()
+        refreshPreviews(screenReopened: true)
     }
 
     /// A Devices screen went away: stop browsing unless linking or linked.
@@ -542,6 +546,7 @@ final class PeerService {
         }
         nearby = byID.values.sorted { ($0.name, $0.id) < ($1.name, $1.id) }
         RadarDownloads.shared.peersChanged(nearbyIDs: Set(byID.keys))
+        if devicesScreens > 0 { refreshPreviews(screenReopened: false) }
     }
 
     /// An endpoint not tied to one interface wins; otherwise the smallest description, so the choice is stable.
@@ -679,11 +684,49 @@ final class PeerService {
     func unlink(_ id: String) {
         try? store.remove(id: id)
         linked = store.all()
+        previewTasks.removeValue(forKey: id)?.cancel()
+        previews[id] = nil
+        DevicePreviewStore.shared.remove(deviceID: id)
         for session in servedSessions.removeValue(forKey: id) ?? [] {
             Task { await session.close() }
         }
         // The last link gone and not linking: stop advertising.
         updateNetworking()
+    }
+
+    // MARK: Previews
+
+    /// Fetches the preview of every linked device that is nearby and due for one.
+    func refreshPreviews(screenReopened: Bool) {
+        for link in linked {
+            if previews[link.id] == nil { previews[link.id] = DevicePreviewStore.shared.preview(for: link.id) }
+            guard nearby.contains(where: { $0.id == link.id }), previewTasks[link.id] == nil,
+                  DevicePreview.shouldRefresh(last: previews[link.id]?.fetchedAt, now: .now, screenReopened: screenReopened)
+            else { continue }
+            previewTasks[link.id] = Task { [weak self] in
+                await self?.fetchPreview(link.id)
+                self?.previewTasks[link.id] = nil
+            }
+        }
+    }
+
+    /// Lists the device's books and fetches the first five covers, one at a time.
+    /// A failure keeps the previous preview.
+    private func fetchPreview(_ id: String) async {
+        guard let session = try? await openSession(to: id) else { return }
+        defer { Task { await session.close() } }
+        guard await session.peer.version <= RadarProtocol.version,
+              let books = try? await RadarClient.list(session) else { return }
+        let preview = DevicePreview.make(deviceID: id, books: books, fetchedAt: .now)
+        var covers: [String: Data] = [:]
+        for entry in preview.entries {
+            if Task.isCancelled { return }
+            if let data = try? await RadarClient.cover(session, bookID: entry.id) { covers[entry.id] = data }
+        }
+        // The device may have been unlinked while the fetch was running.
+        guard !Task.isCancelled, linked.contains(where: { $0.id == id }) else { return }
+        DevicePreviewStore.shared.save(preview, covers: covers)
+        previews[id] = DevicePreviewStore.shared.preview(for: id) ?? preview
     }
 
     // MARK: Sessions
