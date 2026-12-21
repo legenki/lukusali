@@ -4,7 +4,10 @@ import SwiftUI
 @Observable
 final class ComicReaderController: ReaderEngine, PageCleanupTarget {
     let book: ComicBook
-    var pageIndex = 0
+    /// Any page change, by swipe or jump, shows the new page whole.
+    var pageIndex = 0 { didSet { if pageIndex != oldValue { isPageZoomed = false } } }
+    /// Whether the current page is zoomed in (iOS); tap zones don't turn pages then.
+    var isPageZoomed = false
     var selection: TextSelection?
     var rtl = false
     var scrollTarget: Int?
@@ -33,6 +36,7 @@ final class ComicReaderController: ReaderEngine, PageCleanupTarget {
         let p = min(max(0, locator.page ?? 0), pageCount - 1)
         pageIndex = p
         scrollTarget = p
+        isPageZoomed = false
     }
 
     func go(toProgress p: Double) { go(to: Locator(page: Int((p * Double(pageCount - 1)).rounded()))) }
@@ -61,6 +65,21 @@ final class ComicReaderController: ReaderEngine, PageCleanupTarget {
         }.value
         // A page cleaned with settings that changed meanwhile is shown but not kept.
         if let img, settings == cleanup { cache.setObject(ImageBox(img), forKey: NSNumber(value: index)) }
+        return img
+    }
+
+    /// A scanned (DjVu) page rendered for a long side of `longSide` pixels (at most 6000), cleaned
+    /// like the others. Nil for comics (they stay at the file's own resolution), when that is no
+    /// sharper than the normal decode, or when the page is no longer current.
+    func sharperImage(at index: Int, longSide: CGFloat) async -> CGImage? {
+        let pixels = Int(min(6000, longSide))
+        guard book.isScan, pixels > 2800, index == pageIndex else { return nil }
+        let source = book.source
+        let settings = cleanup
+        let img = await Task.detached(priority: .userInitiated) { () -> CGImage? in
+            source.image(at: index, maxPixel: pixels).map { PageCleaner.clean($0, settings) }
+        }.value
+        guard !Task.isCancelled, index == pageIndex, settings == cleanup else { return nil }
         return img
     }
 
@@ -122,7 +141,7 @@ struct ComicReaderView: View {
                 ScrollView(.horizontal) {
                     LazyHStack(spacing: 0) {
                         ForEach(0..<controller.pageCount, id: \.self) { i in
-                            ComicPage(controller: controller, index: i)
+                            ComicPage(controller: controller, index: i, onTap: pageTap)
                                 .frame(width: geo.size.width, height: geo.size.height)
                                 .id(i)
                         }
@@ -138,19 +157,31 @@ struct ComicReaderView: View {
                     withAnimation(.snappy) { proxy.scrollTo(target) }
                     controller.scrollTarget = nil
                 }
+                #if os(macOS)
                 .onTapGesture { location in
                     onTap(CGPoint(x: location.x / max(1, geo.size.width), y: location.y / max(1, geo.size.height)))
                 }
+                #endif
             }
         }
         .background(controller.book.isScan ? Color.clear : Color.black)
+    }
+
+    /// iOS taps come from the page itself. While the page is zoomed, every tap only shows or
+    /// hides the controls.
+    private func pageTap(_ p: CGPoint) {
+        onTap(controller.isPageZoomed ? CGPoint(x: 0.5, y: p.y) : p)
     }
 }
 
 private struct ComicPage: View {
     let controller: ComicReaderController
     let index: Int
+    var onTap: (CGPoint) -> Void
     @State private var image: CGImage?
+    /// A sharper render of a zoomed DjVu page (iOS).
+    @State private var sharp: CGImage?
+    @State private var zoomRequest: ZoomRequest?
     @State private var loadedGeneration = -1
     @State private var zoom: CGFloat = 1
     @GestureState private var pinch: CGFloat = 1
@@ -158,6 +189,19 @@ private struct ComicPage: View {
     var body: some View {
         ZStack {
             if let image {
+                #if os(iOS)
+                ZoomablePageView(image: sharp ?? image, isCurrent: index == controller.pageIndex, onTap: onTap,
+                                 onZoomChange: { scale in
+                                     let zoomed = scale > 1.01
+                                     if index == controller.pageIndex, controller.isPageZoomed != zoomed {
+                                         controller.isPageZoomed = zoomed
+                                     }
+                                 },
+                                 onZoomEnd: { scale, longSide in
+                                     zoomRequest = scale > 1.5 && controller.book.isScan
+                                         ? ZoomRequest(longSide: longSide * scale, generation: controller.renderGeneration) : nil
+                                 })
+                #else
                 Image(decorative: image, scale: 1)
                     .resizable()
                     .scaledToFit()
@@ -166,8 +210,21 @@ private struct ComicPage: View {
                         .updating($pinch) { v, s, _ in s = v.magnification }
                         .onEnded { v in zoom = min(4, max(1, zoom * v.magnification)) })
                     .onTapGesture(count: 2) { withAnimation { zoom = zoom > 1 ? 1 : 2 } }
+                #endif
             } else {
+                #if os(iOS)
+                // Taps still reach the reader while the page loads.
+                GeometryReader { geo in
+                    ProgressView().tint(controller.book.isScan ? nil : .white)
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
+                        .contentShape(Rectangle())
+                        .onTapGesture { location in
+                            onTap(CGPoint(x: location.x / max(1, geo.size.width), y: location.y / max(1, geo.size.height)))
+                        }
+                }
+                #else
                 ProgressView().tint(controller.book.isScan ? nil : .white)
+                #endif
             }
         }
         .environment(\.layoutDirection, .leftToRight)
@@ -181,7 +238,26 @@ private struct ComicPage: View {
                 loadedGeneration = generation
             }
         }
+        .task(id: zoomRequest) {
+            guard let request = zoomRequest else { return }
+            if let better = await controller.sharperImage(at: index, longSide: request.longSide),
+               request == zoomRequest { sharp = better }
+        }
+        .onChange(of: controller.renderGeneration) { _, generation in
+            // Cleanup changed: drop the old sharp render and make a new one for the same zoom.
+            sharp = nil
+            if let r = zoomRequest { zoomRequest = ZoomRequest(longSide: r.longSide, generation: generation) }
+        }
+        .onChange(of: index == controller.pageIndex) { _, isCurrent in
+            if !isCurrent { sharp = nil; zoomRequest = nil }
+        }
     }
+}
+
+/// A sharper render asked for after a zoom; a new cleanup generation asks again.
+private struct ZoomRequest: Hashable {
+    let longSide: CGFloat
+    let generation: Int
 }
 
 private struct PageLoad: Hashable {

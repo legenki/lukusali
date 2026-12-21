@@ -159,6 +159,7 @@
 		A6BA3D8027578B2A3BB21931 /* DjVuDumpHelper.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 1F9BCEC56AE200AE6959F252 /* DjVuDumpHelper.cpp */; };
 		A799CE851F9D824ADBF35A69 /* DjVuMessageLite.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 97A531EA380050DF6F4005D1 /* DjVuMessageLite.cpp */; };
 		A9C529653113756E9FBE9CC3 /* GSmartPointer.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 6928C7F8BA897C54A6466650 /* GSmartPointer.cpp */; };
+		AB1D9BC1F801E25534B910BC /* ZoomablePage.swift in Sources */ = {isa = PBXBuildFile; fileRef = FDC79720F317C503C57BF716 /* ZoomablePage.swift */; };
 		AC39A80A91FD3E882AFC3401 /* DjVuPort.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 125B78B963A8F2290D37F9A9 /* DjVuPort.cpp */; };
 		AD8F8E042E46162C449ACB4B /* ServerClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = B685B9EDF373636CF585DF3A /* ServerClient.swift */; };
 		AE1BE845EDA9627B43BE0DAC /* Models.swift in Sources */ = {isa = PBXBuildFile; fileRef = C617307B2246B0B469B8DBEE /* Models.swift */; };
@@ -176,6 +177,7 @@
 		C0814624185BD086DA4DD561 /* ServerClientTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = EB315CEEB243DE2654C56973 /* ServerClientTests.swift */; };
 		C123185A90DA5983FC4CF25C /* DjVuDocEditor.cpp in Sources */ = {isa = PBXBuildFile; fileRef = AA5DDDEF4AC4F453DED5A022 /* DjVuDocEditor.cpp */; };
 		C1B06755AFD78174FCFC5E01 /* PeerService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2F56207FDB5999F7EC61CC8A /* PeerService.swift */; };
+		C1DB54D0BB13BCE972D026B7 /* ZoomablePage.swift in Sources */ = {isa = PBXBuildFile; fileRef = FDC79720F317C503C57BF716 /* ZoomablePage.swift */; };
 		C2972DE9D16899BC02AAF50B /* GThreads.cpp in Sources */ = {isa = PBXBuildFile; fileRef = F6DEFAB44BCA33A5F821B345 /* GThreads.cpp */; };
 		C39C16E0E1C80D882410F549 /* OtherTabs.swift in Sources */ = {isa = PBXBuildFile; fileRef = C77E63CA45E035E4E00745D7 /* OtherTabs.swift */; };
 		C474101EFDC2A37A824C4FCE /* ddjvuapi.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 1D1FD3D5334808CF6E71A8CB /* ddjvuapi.cpp */; };
@@ -427,6 +429,7 @@
 		F9192D828F94C192C2E8C0B9 /* Platform.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Platform.swift; sourceTree = "<group>"; };
 		FC4232CC327C552D1D2E3689 /* RootView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RootView.swift; sourceTree = "<group>"; };
 		FD2EE331394602CD45D78C22 /* GIFFManager.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = GIFFManager.cpp; sourceTree = "<group>"; };
+		FDC79720F317C503C57BF716 /* ZoomablePage.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ZoomablePage.swift; sourceTree = "<group>"; };
 		FEB91F2560D256155ADA36B8 /* DjVuMessage.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = DjVuMessage.cpp; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
@@ -643,6 +646,7 @@
 				4F1ED6D4C8FB5747CB45A81B /* RSVPView.swift */,
 				9F4AAC2BFBF4AB967449A0FC /* WebReader.swift */,
 				003B90D6A1A82FD1F73A9688 /* WebReaderJS.swift */,
+				FDC79720F317C503C57BF716 /* ZoomablePage.swift */,
 			);
 			path = Reader;
 			sourceTree = "<group>";
@@ -1002,6 +1006,7 @@
 				44A372C74E52AA15BCE8F109 /* WebReaderJS.swift in Sources */,
 				DD7C6FD658D3D877BF4445FC /* XMLTree.swift in Sources */,
 				3DE99F18B11BE33DF060EEA1 /* ZipArchive.swift in Sources */,
+				C1DB54D0BB13BCE972D026B7 /* ZoomablePage.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -1139,6 +1144,7 @@
 				985CE3EE2C1783DD8213BB28 /* WebReaderJS.swift in Sources */,
 				FE34DB49224FE3257D6B6547 /* XMLTree.swift in Sources */,
 				705A01F69D1EF3DDE512A202 /* ZipArchive.swift in Sources */,
+				AB1D9BC1F801E25534B910BC /* ZoomablePage.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
