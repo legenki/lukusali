@@ -94,6 +94,8 @@ struct RootView: View {
             // A new stack per destination, so navigation inside one tab does not leak into another.
             .id(selection)
         }
+        // The warm background runs under the floating sidebar too, so its glass reads as a separate panel.
+        .background { ReadingRoomBackground() }
         .onAppear { if selection == .settings { selection = .library } }
     }
     #endif

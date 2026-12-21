@@ -69,6 +69,8 @@ extension View {
     func readingRoomBackground() -> some View {
         self
             .scrollContentBackground(.hidden)
+            // Fill the whole screen, not just the content (an empty-state view is small).
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
             .background { ReadingRoomBackground() }
     }
 

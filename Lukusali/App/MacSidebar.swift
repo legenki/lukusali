@@ -12,7 +12,8 @@ struct MacSidebar: View {
     @State private var radar = PeerService.shared
 
     var body: some View {
-        List(selection: Binding(get: { Optional(selection) }, set: { if let s = $0 { selection = s } })) {
+        // Rows are buttons, not List selection, so the system's blue highlight does not cover the amber one.
+        List {
             row(.library, "Library", "books.vertical", count: books.count)
             row(.notes, "Notes", "note.text", count: highlights.count)
             row(.devices, "Devices", "laptopcomputer.and.iphone", count: radar.linked.count)
@@ -22,36 +23,46 @@ struct MacSidebar: View {
             }
         }
         .listStyle(.sidebar)
+        .scrollContentBackground(.hidden)
         .safeAreaInset(edge: .bottom) {
             if let footer { footer.padding(.horizontal, 10).padding(.bottom, 10) }
         }
+        // A floating capsule: a glass panel inset from the window edges, over the warm window background.
+        .background(.clear)
+        .glassEffect(.regular, in: .rect(cornerRadius: 22))
+        .padding(8)
         .navigationSplitViewColumnWidth(min: 200, ideal: 232, max: 280)
         .toolbar(removing: .sidebarToggle)
     }
 
     private func row(_ tab: AppTab, _ title: LocalizedStringKey, _ symbol: String, count: Int?) -> some View {
-        HStack(spacing: 10) {
-            IconTile(symbol, selected: selection == tab)
-            Text(title)
-                .font(.body.weight(selection == tab ? .semibold : .medium))
-            Spacer(minLength: 4)
-            if let count, count > 0 {
-                Text("\(count)").font(.callout.monospacedDigit()).foregroundStyle(.secondary)
-            }
-        }
-        .padding(.vertical, 3)
-        .tag(tab)
-        .listRowBackground(
-            RoundedRectangle(cornerRadius: 10, style: .continuous)
-                .fill(selection == tab ? ReadingRoom.accent.opacity(0.14) : .clear)
-                .overlay {
-                    if selection == tab {
-                        RoundedRectangle(cornerRadius: 10, style: .continuous)
-                            .strokeBorder(ReadingRoom.accent.opacity(0.35), lineWidth: 1)
-                    }
+        let isSelected = selection == tab
+        let shape = RoundedRectangle(cornerRadius: 10, style: .continuous)
+        return Button { selection = tab } label: {
+            HStack(spacing: 10) {
+                IconTile(symbol, selected: isSelected)
+                Text(title)
+                    .font(.body.weight(isSelected ? .semibold : .medium))
+                    .foregroundStyle(.primary)
+                Spacer(minLength: 4)
+                if let count, count > 0 {
+                    Text("\(count)").font(.callout.monospacedDigit()).foregroundStyle(.secondary)
                 }
-                .padding(.horizontal, 6)
-        )
+            }
+            .padding(.horizontal, 8)
+            .padding(.vertical, 5)
+            .background {
+                if isSelected {
+                    shape.fill(ReadingRoom.accent.opacity(0.14))
+                        .overlay(shape.strokeBorder(ReadingRoom.accent.opacity(0.35), lineWidth: 1))
+                }
+            }
+            .contentShape(shape)
+        }
+        .buttonStyle(.plain)
+        .listRowBackground(Color.clear)
+        .listRowInsets(EdgeInsets(top: 1, leading: 8, bottom: 1, trailing: 8))
+        .accessibilityAddTraits(isSelected ? .isSelected : [])
     }
 }
 #endif
