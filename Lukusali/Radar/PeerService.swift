@@ -34,7 +34,32 @@ final class PeerService {
     /// The prompt on screen and the linking flow waiting for its answer. The ID lets a cancelled flow
     /// dismiss only its own prompt.
     @ObservationIgnored private var codeAnswer: (id: UUID, continuation: CheckedContinuation<Bool, Never>)?
-    @ObservationIgnored private var isHostingLink = false
+    /// The linking attempt this device is hosting, if any.
+    @ObservationIgnored private var hosting: HostingAttempt?
+    private var isHostingLink: Bool { hosting != nil }
+    /// Joins in progress (`link(with:)`); while any runs, incoming linking requests are refused.
+    @ObservationIgnored private var joinsInProgress = 0
+    /// Sessions this device is serving, by client device id, so unlinking or stopping can hang up on them.
+    @ObservationIgnored private var servedSessions: [String: [SecureSession]] = [:]
+    /// Accepted connections that have not yet said who they are.
+    @ObservationIgnored private var pendingAccepts = 0
+    @ObservationIgnored private var restartTask: Task<Void, Never>?
+    @ObservationIgnored private var restartDelay = PeerService.initialRestartDelay
+
+    private static let maxPendingAccepts = 8
+    private static let initialRestartDelay = 2
+    private static let maxRestartDelay = 60
+
+    /// A hosted linking attempt: its connection, the flow running over it and the deadline that ends it.
+    private final class HostingAttempt {
+        let transport: NWTransport
+        var flow: Task<LinkedDevice, any Error>?
+        var deadline: Task<Void, Never>?
+
+        init(transport: NWTransport) {
+            self.transport = transport
+        }
+    }
 
     init(store: any LinkedDeviceStore = KeychainLinkedDeviceStore(),
          provider: any RadarLibraryProvider = LibraryRadarProvider()) {
@@ -68,25 +93,61 @@ final class PeerService {
         if !linked.isEmpty { start() }
     }
 
+    /// Stops finding and answering devices: ends linking, hangs up on served sessions and dismisses the code prompt.
     func stop() {
+        restartTask?.cancel()
+        restartTask = nil
+        restartDelay = Self.initialRestartDelay
+        stopNetworking()
+        isLinking = false
+        answerCode(false)
+        if let hosting { endHosting(hosting) }
+        let sessions = servedSessions.values.flatMap { $0 }
+        servedSessions = [:]
+        for session in sessions {
+            Task { await session.close() }
+        }
+    }
+
+    /// Cancels the listener and browser only; linking and served sessions carry on.
+    private func stopNetworking() {
         listener?.cancel()
         browser?.cancel()
         listener = nil
         browser = nil
         nearby = []
+        RadarDownloads.shared.peersChanged(nearbyIDs: [])
     }
 
     /// iOS stops listeners in the background; start again when the app comes back.
     func refresh() {
         guard listener != nil else { return }
-        stop()
+        stopNetworking()
         start()
     }
 
+    /// Restarts after a failure, waiting 2, 4, 8 ... up to 60 seconds between attempts.
     private func restartLater() {
+        guard restartTask == nil else { return }
+        let delay = restartDelay
+        restartDelay = min(delay * 2, Self.maxRestartDelay)
+        restartTask = Task { [weak self] in
+            do { try await Task.sleep(for: .seconds(delay)) } catch { return }
+            guard let self else { return }
+            self.restartTask = nil
+            self.refresh()
+        }
+    }
+
+    private func networkReady() {
+        restartDelay = Self.initialRestartDelay
+    }
+
+    /// A task that closes `transport` after `delay` unless it is cancelled first.
+    private func closeAfter(_ delay: Duration, _ transport: NWTransport) -> Task<Void, Never> {
         Task {
-            try? await Task.sleep(for: .seconds(2))
-            refresh()
+            do { try await Task.sleep(for: delay) } catch { return }
+            await transport.close()
         }
     }
 
@@ -104,14 +165,22 @@ final class PeerService {
     private func startListener() {
         guard let listener = try? NWListener(using: Self.parameters()) else { return }
         listener.service = advertisedService()
-        listener.newConnectionHandler = { [weak self] connection in
+        listener.newConnectionHandler = { [weak self, weak listener] connection in
+            let source = listener
             Task { @MainActor in
-                if let self { self.accept(connection) } else { connection.cancel() }
+                // A connection to a listener that was replaced or stopped is not answered.
+                if let self, let source, self.listener === source { self.accept(connection) } else { connection.cancel() }
             }
         }
-        listener.stateUpdateHandler = { [weak self] state in
+        listener.stateUpdateHandler = { [weak self, weak listener] state in
+            let source = listener
             Task { @MainActor in
-                if case .failed = state { self?.restartLater() }
+                guard let self, let source, self.listener === source else { return }
+                switch state {
+                case .ready: self.networkReady()
+                case .failed: self.restartLater()
+                default: break
+                }
             }
         }
         listener.start(queue: .main)
@@ -119,48 +188,35 @@ final class PeerService {
     }
 
     private func accept(_ connection: NWConnection) {
+        // Connections that have not said who they are yet are capped, so a flood cannot pile them up.
+        guard pendingAccepts < Self.maxPendingAccepts else {
+            connection.cancel()
+            return
+        }
+        pendingAccepts += 1
         let transport = NWTransport(connection)
-        let store = store
-        let me = me
-        let provider = provider
         Task {
+            let first: RadarMessage?
             do {
                 try await transport.start()
                 // A peer that connects and says nothing is hung up on instead of holding the connection open.
-                let watchdog = Task {
-                    try await Task.sleep(for: .seconds(10))
-                    await transport.close()
-                }
-                let first: RadarMessage
-                do {
-                    first = try await transport.receiveMessage()
-                    watchdog.cancel()
-                } catch {
-                    watchdog.cancel()
-                    throw error
-                }
+                let watchdog = closeAfter(.seconds(10), transport)
+                defer { watchdog.cancel() }
+                first = try await transport.receiveMessage()
+            } catch {
+                first = nil
+            }
+            pendingAccepts -= 1
+            guard let first else {
+                await transport.close()
+                return
+            }
+            do {
                 switch first {
                 case .pairHello(let joiner, let commitment):
-                    // One linking attempt at a time, and only while this device is showing Link Device.
-                    guard isLinking, !isHostingLink else {
-                        await transport.close()
-                        return
-                    }
-                    isHostingLink = true
-                    defer { isHostingLink = false }
-                    let device = try await PairingFlow.host(over: transport, me: me, joiner: joiner, commitment: commitment) { code, peer in
-                        await self.confirm(code: code, peerName: peer.name, onlyWhileLinking: true)
-                    }
-                    await transport.close()
-                    try store.save(device)
-                    linked = store.all()
-                    stopLinking()
+                    try await host(over: transport, joiner: joiner, commitment: commitment)
                 case .hello(let client, let nonce):
-                    // On success the session owns the transport; serve closes it when the peer is done.
-                    let session = try await Handshake.accept(over: transport, me: me, client: client, clientNonce: nonce) { id in
-                        store.all().first { $0.id == id }
-                    }
-                    await RadarServer.serve(session, provider: provider)
+                    try await serve(over: transport, client: client, nonce: nonce)
                 default:
                     await transport.close()
                 }
@@ -170,11 +226,85 @@ final class PeerService {
         }
     }
 
+    /// Hosts a linking attempt started by `joiner`. The joiner has 30 seconds to reach the code prompt; once it shows,
+    /// the attempt ends if it has not finished within 2 minutes.
+    private func host(over transport: NWTransport, joiner: DeviceInfo, commitment: Data) async throws {
+        // One linking attempt at a time, only while this device is showing Link Device, and never while
+        // the person is linking from here to another device.
+        guard isLinking, hosting == nil, joinsInProgress == 0 else {
+            await transport.close()
+            return
+        }
+        let attempt = HostingAttempt(transport: transport)
+        hosting = attempt
+        defer {
+            attempt.deadline?.cancel()
+            if hosting === attempt { hosting = nil }
+        }
+        armDeadline(for: attempt, after: .seconds(30))
+        let me = me
+        let flow = Task {
+            try await PairingFlow.host(over: transport, me: me, joiner: joiner, commitment: commitment) { code, peer in
+                await self.hostReachedPrompt(attempt)
+                return await self.confirm(code: code, peerName: peer.name, onlyWhileLinking: true)
+            }
+        }
+        attempt.flow = flow
+        let device = try await flow.value
+        await transport.close()
+        guard hosting === attempt else { throw RadarError.cancelled }
+        hosting = nil
+        try store.save(device)
+        linked = store.all()
+        stopLinking()
+    }
+
+    private func hostReachedPrompt(_ attempt: HostingAttempt) {
+        guard hosting === attempt else { return }
+        armDeadline(for: attempt, after: .seconds(120))
+    }
+
+    private func armDeadline(for attempt: HostingAttempt, after delay: Duration) {
+        attempt.deadline?.cancel()
+        attempt.deadline = Task { [weak self] in
+            do { try await Task.sleep(for: delay) } catch { return }
+            self?.endHosting(attempt)
+        }
+    }
+
+    /// Ends a hosted attempt: cancelling the flow dismisses its prompt, closing the transport fails its receives.
+    private func endHosting(_ attempt: HostingAttempt) {
+        attempt.deadline?.cancel()
+        attempt.flow?.cancel()
+        if hosting === attempt { hosting = nil }
+        let transport = attempt.transport
+        Task { await transport.close() }
+    }
+
+    /// Answers a linked device's requests until it hangs up, is unlinked or the service stops.
+    private func serve(over transport: NWTransport, client: DeviceInfo, nonce: Data) async throws {
+        let store = store
+        // On success the session owns the transport; serve closes it when the peer is done.
+        let session = try await Handshake.accept(over: transport, me: me, client: client, clientNonce: nonce) { id in
+            store.all().first { $0.id == id }
+        }
+        // Unlinked or stopped during the greeting.
+        guard listener != nil, linked.contains(where: { $0.id == client.id }) else {
+            await session.close()
+            return
+        }
+        servedSessions[client.id, default: []].append(session)
+        await RadarServer.serve(session, provider: provider)
+        servedSessions[client.id]?.removeAll { $0 === session }
+        if servedSessions[client.id]?.isEmpty == true { servedSessions[client.id] = nil }
+    }
+
     /// Shows the code and waits until the person taps Codes Match (true) or Cancel (false).
     /// A newer prompt, stopLinking or cancelling the waiting task answers false. The continuation is resumed exactly
     /// once: whoever takes it out of `codeAnswer` resumes it.
     private func confirm(code: String, peerName: String, onlyWhileLinking: Bool = false) async -> Bool {
         if onlyWhileLinking && !isLinking { return false }
+        if Task.isCancelled { return false }
         let id = UUID()
         return await withTaskCancellationHandler {
             await withCheckedContinuation { continuation in
@@ -206,11 +336,19 @@ final class PeerService {
 
     private func startBrowser() {
         let browser = NWBrowser(for: .bonjourWithTXTRecord(type: RadarProtocol.serviceType, domain: nil), using: Self.parameters())
-        browser.browseResultsChangedHandler = { [weak self] results, _ in
-            Task { @MainActor in self?.update(results) }
+        browser.browseResultsChangedHandler = { [weak self, weak browser] results, _ in
+            let source = browser
+            Task { @MainActor in
+                guard let self, let source, self.browser === source else { return }
+                self.update(results)
+            }
         }
-        browser.stateUpdateHandler = { [weak self] state in
-            Task { @MainActor in self?.browserChanged(state) }
+        browser.stateUpdateHandler = { [weak self, weak browser] state in
+            let source = browser
+            Task { @MainActor in
+                guard let self, let source, self.browser === source else { return }
+                self.browserChanged(state)
+            }
         }
         browser.start(queue: .main)
         self.browser = browser
@@ -220,13 +358,31 @@ final class PeerService {
         var byID: [String: NearbyPeer] = [:]
         for result in results {
             guard case .bonjour(let txt) = result.metadata, let id = txt["id"], id != me.id else { continue }
-            // The same device can show up on several interfaces; keep one entry per device.
-            if byID[id] == nil {
-                byID[id] = NearbyPeer(id: id, name: txt["name"] ?? "Lukusali", endpoint: result.endpoint, isLinking: txt["link"] == "1")
+            let candidate = NearbyPeer(id: id, name: txt["name"] ?? "Lukusali", endpoint: result.endpoint, isLinking: txt["link"] == "1")
+            // The same device can show up on several interfaces; keep one entry per device, chosen the same way
+            // every time, and show it as linking if any of its entries says so.
+            guard let current = byID[id] else {
+                byID[id] = candidate
+                continue
             }
+            let isLinking = current.isLinking || candidate.isLinking
+            let kept = Self.prefers(candidate.endpoint, over: current.endpoint) ? candidate : current
+            byID[id] = NearbyPeer(id: id, name: kept.name, endpoint: kept.endpoint, isLinking: isLinking)
         }
         nearby = byID.values.sorted { ($0.name, $0.id) < ($1.name, $1.id) }
         RadarDownloads.shared.peersChanged(nearbyIDs: Set(byID.keys))
+    }
+
+    /// An endpoint not tied to one interface wins; otherwise the smallest description, so the choice is stable.
+    private static func prefers(_ a: NWEndpoint, over b: NWEndpoint) -> Bool {
+        let aAny = isInterfaceFree(a), bAny = isInterfaceFree(b)
+        if aAny != bAny { return aAny }
+        return a.debugDescription < b.debugDescription
+    }
+
+    private static func isInterfaceFree(_ endpoint: NWEndpoint) -> Bool {
+        if case .service(_, _, _, let interface) = endpoint { return interface == nil }
+        return false
     }
 
     private func browserChanged(_ state: NWBrowser.State) {
@@ -236,6 +392,7 @@ final class PeerService {
             localNetworkDenied = true
         case .ready:
             localNetworkDenied = false
+            networkReady()
         default:
             break
         }
@@ -253,13 +410,17 @@ final class PeerService {
     func stopLinking() {
         isLinking = false
         answerCode(false)
+        if let hosting { endHosting(hosting) }
         listener?.service = advertisedService()
     }
 
     /// Links with a device that is waiting in Link Device. Both devices show the same code for the person to compare.
     /// PairingFlow closes the transport on any error; a prompt it opened is always answered before it returns,
-    /// and cancelling this task answers it with false.
+    /// and cancelling this task answers it with false. If the code has not appeared 30 seconds after connecting,
+    /// the attempt is abandoned.
     func link(with peer: NearbyPeer) async throws {
+        joinsInProgress += 1
+        defer { joinsInProgress -= 1 }
         let transport = NWTransport(NWConnection(to: peer.endpoint, using: Self.parameters()))
         do {
             try await transport.start()
@@ -267,17 +428,24 @@ final class PeerService {
             await transport.close()
             throw error
         }
+        let watchdog = closeAfter(.seconds(30), transport)
+        defer { watchdog.cancel() }
         let device = try await PairingFlow.join(over: transport, me: me) { code, host in
-            await self.confirm(code: code, peerName: host.name)
+            watchdog.cancel()
+            return await self.confirm(code: code, peerName: host.name)
         }
         await transport.close()
         try store.save(device)
         linked = store.all()
     }
 
+    /// Forgets a device and hangs up on any session it has open with this one.
     func unlink(_ id: String) {
         try? store.remove(id: id)
         linked = store.all()
+        for session in servedSessions.removeValue(forKey: id) ?? [] {
+            Task { await session.close() }
+        }
     }
 
     // MARK: Sessions
@@ -293,6 +461,9 @@ final class PeerService {
             await transport.close()
             throw error
         }
+        // The greeting gets 15 seconds; Handshake closes the transport on the error that follows.
+        let watchdog = closeAfter(.seconds(15), transport)
+        defer { watchdog.cancel() }
         return try await Handshake.connect(over: transport, me: me, link: link)
     }
 }
