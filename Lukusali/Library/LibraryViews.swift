@@ -149,32 +149,47 @@ struct LibraryView: View {
     @ViewBuilder
     private var shelves: some View {
         if let row = LibraryShelf.continueReading.row(from: books) {
-            VStack(alignment: .leading, spacing: 10) {
-                Text(LibraryShelf.continueReading.title).font(.title2.bold()).padding(.horizontal)
-                ShelfScroller(books: row.books) { ContinueReadingCell(book: $0) }
-                ShelfLedge().padding(.horizontal)
+            if sizeClass == .compact, let first = row.books.first {
+                NowReadingCard(book: first).padding(.horizontal)
+                if row.books.count > 1 {
+                    shelfHeader(LibraryShelf.continueReading, total: row.total - 1)
+                    ShelfScroller(books: Array(row.books.dropFirst())) { BookGridCell(book: $0, open: true).frame(width: 110) }
+                    ShelfLedge().padding(.horizontal)
+                }
+            } else {
+                VStack(alignment: .leading, spacing: 10) {
+                    shelfHeader(LibraryShelf.continueReading, total: row.total)
+                    ShelfScroller(books: row.books) { ContinueReadingCard(book: $0) }
+                    ShelfLedge().padding(.horizontal)
+                }
             }
         }
         ForEach([LibraryShelf.favorites, .notStarted, .finished]) { shelf in
             if let row = shelf.row(from: books) {
                 VStack(alignment: .leading, spacing: 10) {
-                    NavigationLink {
-                        LibraryView(title: shelf.title, fixedFilter: .shelf(shelf))
-                    } label: {
-                        HStack(alignment: .firstTextBaseline, spacing: 6) {
-                            Text(shelf.title).font(.title2.bold())
-                            Text("\(row.total)").font(.title3).foregroundStyle(.secondary)
-                            Image(systemName: "chevron.right").font(.subheadline.weight(.semibold)).foregroundStyle(.secondary)
-                        }
-                        .contentShape(Rectangle())
-                    }
-                    .buttonStyle(.plain)
-                    .padding(.horizontal)
+                    shelfHeader(shelf, total: row.total)
                     ShelfScroller(books: row.books) { BookGridCell(book: $0).frame(width: 110) }
                     ShelfLedge().padding(.horizontal)
                 }
             }
         }
+    }
+
+    /// A shelf title, its count and "See All", opening the whole shelf.
+    private func shelfHeader(_ shelf: LibraryShelf, total: Int) -> some View {
+        NavigationLink {
+            LibraryView(title: shelf.title, fixedFilter: .shelf(shelf))
+        } label: {
+            HStack(alignment: .firstTextBaseline, spacing: 8) {
+                Text(shelf.title).font(.title2.bold())
+                Text("\(total)").font(.title3).foregroundStyle(.secondary)
+                Spacer()
+                Text("See All").font(.subheadline.weight(.medium)).foregroundStyle(ReadingRoom.accent)
+            }
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .padding(.horizontal)
     }
 
     // MARK: All Books
@@ -346,21 +361,88 @@ struct BookListContent: View {
     }
 }
 
-/// A larger cover on the Continue Reading shelf, with its progress.
-struct ContinueReadingCell: View {
+/// A thin progress bar in the amber gradient.
+struct ReadingProgressBar: View {
+    let progress: Double
+    var body: some View {
+        GeometryReader { proxy in
+            ZStack(alignment: .leading) {
+                Capsule().fill(ReadingRoom.text.opacity(0.12))
+                Capsule().fill(ReadingRoom.accentGradient)
+                    .frame(width: proxy.size.width * min(1, max(0, progress)))
+            }
+        }
+        .frame(height: 4)
+        .accessibilityElement()
+        .accessibilityValue(Text(Formatters.percent(progress)))
+    }
+}
+
+/// A book in progress on the Mac and iPad Continue Reading row.
+struct ContinueReadingCard: View {
     let book: Book
+    /// "3 h 10 min left", once a reading speed is known (Task 10).
+    var timeLeft: String? = nil
+
     var body: some View {
         Button { ReaderRouter.shared.open(book) } label: {
-            VStack(alignment: .leading, spacing: 6) {
-                BookCoverView(book: book).accessibilityHidden(true)
-                ProgressView(value: book.progress)
-                Text(Formatters.percent(book.progress)).font(.caption.monospacedDigit()).foregroundStyle(.secondary)
-                Text(book.title).font(.footnote.weight(.semibold)).lineLimit(2)
+            HStack(alignment: .center, spacing: 14) {
+                BookCoverView(book: book, open: true).frame(width: 66).accessibilityHidden(true)
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(book.title).font(.headline).lineLimit(2)
+                    Text(book.displayAuthor).font(.subheadline).foregroundStyle(.secondary).lineLimit(1)
+                    Spacer(minLength: 6)
+                    if let note = book.positionNote, !note.isEmpty {
+                        Text(note).font(.caption.weight(.medium)).foregroundStyle(ReadingRoom.accent).lineLimit(1)
+                    }
+                    ReadingProgressBar(progress: book.progress)
+                    Text(progressLine).font(.caption.monospacedDigit()).foregroundStyle(.secondary)
+                }
+                .frame(width: 170, alignment: .leading)
             }
-            .frame(width: 150)
+            .padding(14)
+            .readingRoomCard(radius: 22)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+        .contextMenu { BookMenu(book: book) }
+    }
+
+    private var progressLine: String {
+        let percent = Formatters.percent(book.progress)
+        guard let timeLeft else { return percent }
+        return "\(percent) · \(timeLeft)"
+    }
+}
+
+/// The iPhone's one large card for the most recently opened book in progress.
+struct NowReadingCard: View {
+    let book: Book
+    var timeLeft: String? = nil
+
+    var body: some View {
+        HStack(alignment: .center, spacing: 16) {
+            BookCoverView(book: book, open: true).frame(width: 84).accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 4) {
+                Text("NOW READING").font(.caption2.weight(.semibold)).foregroundStyle(ReadingRoom.accent)
+                Text(book.title).font(.title3.weight(.semibold)).lineLimit(2)
+                Text(book.displayAuthor).font(.subheadline).foregroundStyle(.secondary).lineLimit(1)
+                Spacer(minLength: 8)
+                ReadingProgressBar(progress: book.progress)
+                Text(timeLeft.map { "\(Formatters.percent(book.progress)) · \($0)" } ?? Formatters.percent(book.progress))
+                    .font(.caption.monospacedDigit()).foregroundStyle(.secondary)
+                Button { ReaderRouter.shared.open(book) } label: {
+                    Text("Resume").font(.subheadline.weight(.semibold)).foregroundStyle(Color(light: 0x1A140F, dark: 0x1A140F))
+                        .padding(.horizontal, 16).padding(.vertical, 8)
+                        .background(ReadingRoom.accentGradient, in: Capsule())
+                }
+                .buttonStyle(.plain)
+                .padding(.top, 4)
+            }
+        }
+        .padding(16)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .readingRoomCard(radius: 26)
         .contextMenu { BookMenu(book: book) }
     }
 }
@@ -376,10 +458,11 @@ struct BookList: View {
 
 struct BookGridCell: View {
     let book: Book
+    var open: Bool = false
     var body: some View {
         Button { ReaderRouter.shared.open(book) } label: {
             VStack(alignment: .leading, spacing: 6) {
-                BookCoverView(book: book)
+                BookCoverView(book: book, open: open)
                     .accessibilityHidden(true)
                     .overlay(alignment: .topTrailing) {
                         if book.isFavorite {

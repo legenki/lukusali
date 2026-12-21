@@ -95,7 +95,7 @@ final class ReaderSession {
     }
 
     func saveProgress() {
-        LibraryStore.shared.saveProgress(book, locator: engine.locator, progress: engine.progress)
+        LibraryStore.shared.saveProgress(book, locator: engine.locator, progress: engine.progress, positionNote: engine.positionLabel)
     }
 
     func addHighlight(_ color: HighlightColor, context: ModelContext) {

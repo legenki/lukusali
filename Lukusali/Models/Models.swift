@@ -128,6 +128,8 @@ final class Book {
     /// This book's page cleanup (`PageCleanupMode` raw value) and strength; nil until chosen.
     var pageCleanupRaw: String?
     var pageCleanupStrength: Double?
+    /// Where the reader last stopped, as a label such as "Chapter 4"; shown on the library cards.
+    var positionNote: String?
     @Attribute(.externalStorage) var coverData: Data?
 
     @Relationship(deleteRule: .cascade, inverse: \BookmarkItem.book) var bookmarks: [BookmarkItem] = []

@@ -286,8 +286,9 @@ final class LibraryStore {
         try? context.save()
     }
 
-    func saveProgress(_ book: Book, locator: Locator, progress: Double) {
+    func saveProgress(_ book: Book, locator: Locator, progress: Double, positionNote: String? = nil) {
         book.locatorJSON = locator.json
+        if let positionNote { book.positionNote = positionNote }
         book.progress = min(1, max(0, progress))
         book.lastOpenedAt = .now
         if progress > 0.995 { book.isFinished = true }
