@@ -94,24 +94,29 @@ final class ReadingTracker {
 
     /// Saves the counted span and pages, then stops counting until the next input.
     func flush() {
-        idleTimer?.invalidate()
-        idleTimer = nil
-        checkpointTimer?.invalidate()
-        checkpointTimer = nil
         save(now: .now)
-        spanStart = nil
+        stopCounting()
     }
 
     /// Saves what was counted so far and keeps counting from now if the reader is still active;
-    /// otherwise stops counting like `flush`.
+    /// otherwise stops counting without saving again.
     func checkpoint() {
         let now = Date.now
         save(now: now)
         if spanStart != nil && now.timeIntervalSince(lastInput) < ReadingMath.idleCutoff {
             spanStart = now
         } else {
-            flush()
+            stopCounting()
         }
+    }
+
+    /// Stops counting without saving: no span is open and no timers run until the next input.
+    private func stopCounting() {
+        idleTimer?.invalidate()
+        idleTimer = nil
+        checkpointTimer?.invalidate()
+        checkpointTimer = nil
+        spanStart = nil
     }
 
     /// Saves the span from `spanStart` to its counted end and the pages since the last save.
