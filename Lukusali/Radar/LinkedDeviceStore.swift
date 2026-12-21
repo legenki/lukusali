@@ -12,13 +12,17 @@ nonisolated struct KeychainError: Error {
     let status: OSStatus
 }
 
-/// Linked devices and their keys, in the Keychain, never synchronized to other devices.
+/// Linked devices and their keys, in the data protection Keychain, never synchronized to other devices.
+/// Every query, add, update and delete uses `query`, so all of them carry `kSecUseDataProtectionKeychain`.
 nonisolated struct KeychainLinkedDeviceStore: LinkedDeviceStore {
     private var query: [String: Any] {
         [
             kSecClass as String: kSecClassGenericPassword,
             kSecAttrService as String: "app.lukusali.radar",
             kSecAttrAccount as String: "linked-devices",
+            // On macOS, use the data protection keychain like iOS, so the accessibility attribute applies and items
+            // are not tied to the code signature of the legacy login keychain. No effect on iOS.
+            kSecUseDataProtectionKeychain as String: true,
         ]
     }
 
