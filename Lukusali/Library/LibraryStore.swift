@@ -354,7 +354,10 @@ final class LibraryStore {
 
     /// Deletes all reading activity and every book's reading speed.
     func clearReadingActivity() {
-        try? context.delete(model: ReadingDay.self)
+        // Delete row by row rather than in a batch, so @Query views (the Today card) refresh.
+        for day in (try? context.fetch(FetchDescriptor<ReadingDay>())) ?? [] {
+            context.delete(day)
+        }
         for book in (try? context.fetch(FetchDescriptor<Book>())) ?? [] {
             book.readSeconds = 0
             book.readProgress = 0

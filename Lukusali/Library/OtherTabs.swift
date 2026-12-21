@@ -41,7 +41,7 @@ struct AnnotationsView: View {
                     ContentUnavailableView("No Highlights", systemImage: "highlighter")
                 } else {
                     ScrollView {
-                        VStack(alignment: .leading, spacing: 24) {
+                        LazyVStack(alignment: .leading, spacing: 24) {
                             Text("\(groupedHighlights.reduce(0) { $0 + $1.1.count }) highlights in \(groupedHighlights.count) books")
                                 .font(.title2.bold())
                             ForEach(groupedHighlights, id: \.0.uid) { book, items in
