@@ -357,7 +357,12 @@ struct ReaderView: View {
         }
         #endif
         let scroll = engine is WebReaderController && s.layout != .paged
-        tracker = ReadingTracker(book: session.book, progress: engine.progress, isScrollMode: scroll)
+        // Paged books jump to the saved page after a short delay; that jump is not reading. When the
+        // saved page is the first one there is no jump, so the first real page turn must count.
+        let pageCount = (engine as? PDFReaderController)?.pageCount ?? (engine as? ComicReaderController)?.pageCount
+        let restoring = pageCount.map { min(startLocator?.page ?? 0, $0 - 1) > 0 } ?? true
+        tracker = ReadingTracker(book: session.book, progress: engine.progress, isScrollMode: scroll,
+                                 pageCount: pageCount, restoring: restoring)
         tracker?.input()
     }
 

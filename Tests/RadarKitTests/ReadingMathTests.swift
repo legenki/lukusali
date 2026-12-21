@@ -36,11 +36,25 @@ private func date(_ day: Int, _ hour: Int, _ minute: Int = 0, _ second: Int = 0)
     }
 
     @Test func smallForwardStepsArePages() {
-        #expect(ReadingMath.isPageStep(from: 0.40, to: 0.401))
-        #expect(ReadingMath.isPageStep(from: 0.40, to: 0.42))
-        #expect(!ReadingMath.isPageStep(from: 0.40, to: 0.43))
-        #expect(!ReadingMath.isPageStep(from: 0.40, to: 0.39))
-        #expect(!ReadingMath.isPageStep(from: 0.40, to: 0.40))
+        let step = ReadingMath.maxPageStep
+        #expect(ReadingMath.isPageStep(from: 0.40, to: 0.401, maxStep: step))
+        #expect(ReadingMath.isPageStep(from: 0.40, to: 0.42, maxStep: step))
+        #expect(!ReadingMath.isPageStep(from: 0.40, to: 0.43, maxStep: step))
+        #expect(!ReadingMath.isPageStep(from: 0.40, to: 0.39, maxStep: step))
+        #expect(!ReadingMath.isPageStep(from: 0.40, to: 0.40, maxStep: step))
+    }
+
+    @Test func shortPagedBookCountsOnePageNotTwo() {
+        let step = ReadingMath.maxPageStep(pageCount: 30)
+        #expect(ReadingMath.isPageStep(from: 0, to: 1.0 / 29, maxStep: step))
+        #expect(ReadingMath.isPageStep(from: 10.0 / 29, to: 11.0 / 29, maxStep: step))
+        #expect(!ReadingMath.isPageStep(from: 10.0 / 29, to: 12.0 / 29, maxStep: step))
+    }
+
+    @Test func unknownOrSinglePageCountUsesDefaultStep() {
+        #expect(ReadingMath.maxPageStep(pageCount: nil) == 0.02)
+        #expect(ReadingMath.maxPageStep(pageCount: 1) == 0.02)
+        #expect(ReadingMath.maxPageStep(pageCount: 500) == 0.02)
     }
 
     @Test func timeLeftNeedsTenMinutesAndTwoPercent() {

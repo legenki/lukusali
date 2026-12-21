@@ -6,6 +6,8 @@ nonisolated enum ReadingMath {
     static let idleCutoff: TimeInterval = 300
     /// A forward move of at most this much of the book counts as one page; more is a jump.
     static let maxPageStep = 0.02
+    /// While reading is counted, the counted part is saved this often, so a quit or crash loses little.
+    static let checkpointInterval: TimeInterval = 60
     /// Time left is shown once this much has been read while counting.
     static let minSpeedSeconds: Double = 600
     static let minSpeedProgress = 0.02
@@ -31,9 +33,16 @@ nonisolated enum ReadingMath {
         max(start, min(now, lastInput.addingTimeInterval(idleCutoff)))
     }
 
-    static func isPageStep(from old: Double, to new: Double) -> Bool {
+    /// The largest forward step that counts as one page. A paged book of few pages moves more than
+    /// `maxPageStep` per page, so one page of it is always allowed.
+    static func maxPageStep(pageCount: Int?) -> Double {
+        guard let pageCount, pageCount >= 2 else { return maxPageStep }
+        return max(maxPageStep, 1.0 / Double(pageCount - 1) + 1e-6)
+    }
+
+    static func isPageStep(from old: Double, to new: Double, maxStep: Double) -> Bool {
         let step = new - old
-        return step > 0 && step <= maxPageStep + 1e-9
+        return step > 0 && step <= maxStep + 1e-9
     }
 
     /// Seconds left at the speed measured so far, or nil until enough has been read.
