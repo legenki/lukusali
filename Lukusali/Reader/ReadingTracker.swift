@@ -9,31 +9,36 @@ final class ReadingTracker {
     private var spanStart: Date?
     private var lastInput = Date.now
     private var lastProgress: Double
-    private var spanStartProgress: Double
+    /// Progress covered by counted page steps since the last flush; jumps and backward moves are left out.
+    private var coveredProgress: Double = 0
     private var pages = 0
     private var lastPageAt = Date.distantPast
     private var idleTimer: Timer?
+    /// False while the scene is not in the foreground: nothing is counted, even if pages change.
+    private var isActive = true
+    /// The first position change after opening or resuming (a restore) only sets the baseline.
+    private var hasBaseline = false
 
     init(book: Book, progress: Double, isScrollMode: Bool) {
         self.book = book
         self.isScrollMode = isScrollMode
         self.lastProgress = progress
-        self.spanStartProgress = progress
     }
 
     /// Any reader input: a page turn, scroll, tap or key. Starts or extends counting.
     func input() {
+        guard isActive else { return }
         lastInput = .now
-        if spanStart == nil {
-            spanStart = .now
-            spanStartProgress = lastProgress
-        }
+        if spanStart == nil { spanStart = .now }
         scheduleIdleCheck()
     }
 
     func progressChanged(to progress: Double) {
         defer { lastProgress = progress }
+        guard isActive else { return }
+        guard hasBaseline else { hasBaseline = true; return }
         guard ReadingMath.isPageStep(from: lastProgress, to: progress) else { return }
+        coveredProgress += progress - lastProgress
         // In scroll mode a page is a burst of small moves; merge moves closer than 2 seconds.
         if isScrollMode && Date.now.timeIntervalSince(lastPageAt) < 2 { lastPageAt = .now; return }
         lastPageAt = .now
@@ -41,10 +46,19 @@ final class ReadingTracker {
         input()
     }
 
-    /// The scene left the foreground or the reader is closing.
-    func pause() { flush() }
+    /// The scene left the foreground or the reader is closing: save, then count nothing until resumed.
+    func pause() {
+        flush()
+        isActive = false
+    }
 
-    func resume() { input() }
+    /// The scene is back: start a fresh span; time from before the pause was already saved.
+    func resume() {
+        isActive = true
+        hasBaseline = false
+        spanStart = nil
+        input()
+    }
 
     /// Saves the counted span and pages, then stops counting until the next input.
     func flush() {
@@ -60,11 +74,11 @@ final class ReadingTracker {
         }
         if !parts.isEmpty || pages > 0 {
             LibraryStore.shared.addReading(seconds: parts, pages: pages, pagesDay: Calendar.current.startOfDay(for: now))
-            LibraryStore.shared.addReadingSpeed(book, seconds: counted, progress: lastProgress - spanStartProgress)
+            LibraryStore.shared.addReadingSpeed(book, seconds: counted, progress: coveredProgress)
         }
         spanStart = nil
         pages = 0
-        spanStartProgress = lastProgress
+        coveredProgress = 0
     }
 
     private func scheduleIdleCheck() {
