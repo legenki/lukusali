@@ -8,6 +8,7 @@ struct AnnotationsView: View {
     @Query(sort: \BookmarkItem.createdAt, order: .reverse) private var bookmarks: [BookmarkItem]
     @Query(sort: \HighlightItem.createdAt, order: .reverse) private var highlights: [HighlightItem]
     @Environment(\.modelContext) private var context
+    @Environment(\.horizontalSizeClass) private var sizeClass
     @State private var mode = 0
     @State private var editing: HighlightItem?
 
@@ -41,17 +42,18 @@ struct AnnotationsView: View {
                 } else {
                     ScrollView {
                         VStack(alignment: .leading, spacing: 24) {
-                            Text("\(highlights.count) highlights in \(groupedHighlights.count) books")
+                            Text("\(groupedHighlights.reduce(0) { $0 + $1.1.count }) highlights in \(groupedHighlights.count) books")
                                 .font(.title2.bold())
                             ForEach(groupedHighlights, id: \.0.uid) { book, items in
-                                ViewThatFits(in: .horizontal) {
+                                if sizeClass == .compact {
+                                    VStack(alignment: .leading, spacing: 12) {
+                                        bookColumn(book)
+                                        highlightCards(book, items)
+                                    }
+                                } else {
                                     HStack(alignment: .top, spacing: 20) {
                                         bookColumn(book)
                                             .frame(width: 84, alignment: .leading)
-                                        highlightCards(book, items)
-                                    }
-                                    VStack(alignment: .leading, spacing: 12) {
-                                        bookColumn(book)
                                         highlightCards(book, items)
                                     }
                                 }
@@ -143,7 +145,7 @@ struct HighlightCard: View {
             VStack(alignment: .leading, spacing: 8) {
                 Text("“\(item.text)”")
                     .font(.system(.title3, design: .serif).italic())
-                    .lineSpacing(5)
+                    .lineSpacing(8)
                     .frame(maxWidth: .infinity, alignment: .leading)
                 if !item.note.isEmpty {
                     Text(item.note).font(.callout)
