@@ -130,6 +130,13 @@ struct AnnotationsView: View {
 struct HighlightCard: View {
     let item: HighlightItem
 
+    private var caption: String {
+        let locator = item.locator
+        let place = locator.page.map { String(localized: "Page \($0 + 1)") }
+            ?? String(localized: "Chapter \(locator.chapter + 1)")
+        return "\(place) · \(item.createdAt.formatted(date: .abbreviated, time: .omitted))"
+    }
+
     var body: some View {
         HStack(alignment: .top, spacing: 14) {
             RoundedRectangle(cornerRadius: 2).fill(item.color.swatch).frame(width: 4)
@@ -143,7 +150,7 @@ struct HighlightCard: View {
                         .padding(.horizontal, 10).padding(.vertical, 6)
                         .background(item.color.swatch.opacity(0.14), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
                 }
-                Text(item.createdAt.formatted(date: .abbreviated, time: .shortened))
+                Text(caption)
                     .font(.caption).foregroundStyle(.secondary)
             }
         }
