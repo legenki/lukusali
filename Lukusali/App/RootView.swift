@@ -109,9 +109,10 @@ struct RootView: View {
         .frame(minWidth: 720, minHeight: 480)
         #endif
         .modifier(TagPromptModifier())
+        .modifier(LibraryImporters())
+        // After LibraryImporters, so that modifier sits inside the environment too.
         .environment(requests)
         .focusedSceneValue(\.libraryRequests, requests)
-        .modifier(LibraryImporters())
         .alert("Error", isPresented: Binding(get: { library.lastError != nil }, set: { if !$0 { library.lastError = nil } })) {
             Button("OK") { library.lastError = nil }
         } message: { Text(library.lastError ?? "") }
