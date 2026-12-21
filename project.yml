@@ -175,6 +175,8 @@ targets:
         com.apple.security.files.downloads.read-write: true
         com.apple.security.network.client: true
         com.apple.security.network.server: true
+        # The data protection keychain on macOS needs an app identifier from a provisioning profile.
+        keychain-access-groups: ["$(AppIdentifierPrefix)app.lukusali.reader"]
     info:
       path: Support/Info-macOS.plist
       properties:
