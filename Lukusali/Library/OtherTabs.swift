@@ -67,6 +67,7 @@ struct AnnotationsView: View {
             }
         }
         .navigationTitle("Notes")
+        .readingRoomBackground()
         .toolbar {
             ToolbarItem(placement: .principal) {
                 Picker("Kind", selection: $mode) {
@@ -187,6 +188,7 @@ struct GlobalSearchView: View {
             }
         }
         .navigationTitle("Search")
+        .readingRoomBackground()
         .searchable(text: $text, prompt: "Books, authors, highlights")
     }
 }
@@ -239,6 +241,7 @@ struct FoldersView: View {
             }
         }
         .navigationTitle("Folders")
+        .readingRoomBackground()
         .toolbar {
             ToolbarItem(placement: .primaryAction) {
                 Button { Task { await library.scanAll() } } label: { Label("Rescan", systemImage: "arrow.clockwise") }

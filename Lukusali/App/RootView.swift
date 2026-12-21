@@ -75,6 +75,7 @@ struct RootView: View {
         }
         .tabViewStyle(.sidebarAdaptable)
         .tabViewCustomization($customization)
+        .tint(ReadingRoom.accent)
         .onAppear(perform: showVisibleTab)
         .onChange(of: isCompact) { showVisibleTab() }
         .task {

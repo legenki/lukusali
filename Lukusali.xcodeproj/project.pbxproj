@@ -33,6 +33,7 @@
 		185B9736FEFB97DF305E0099 /* DjVuPalette.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 619651E414F6B1C867BF8A1A /* DjVuPalette.cpp */; };
 		18D51D3A3673847F9237DC20 /* UnicodeByteStream.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 9B7262320ED98112FD6B2F5B /* UnicodeByteStream.cpp */; };
 		19371525393BF89AD04A9D03 /* RadarViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0C02FC044CA54C2A4B46B2A8 /* RadarViews.swift */; };
+		1A7BD51CB521AB0173030231 /* ReadingRoom.swift in Sources */ = {isa = PBXBuildFile; fileRef = B76A652A04BB74910398107F /* ReadingRoom.swift */; };
 		1AC38C8F3E0AE51522DBE090 /* DeviceIdentity.swift in Sources */ = {isa = PBXBuildFile; fileRef = B5849C1019F50E3FBA2D2B85 /* DeviceIdentity.swift */; };
 		1B3021FFFE976D6612F9B7AB /* DeviceIdentity.swift in Sources */ = {isa = PBXBuildFile; fileRef = B5849C1019F50E3FBA2D2B85 /* DeviceIdentity.swift */; };
 		1C813895D01687C49340CE0F /* NWTransportTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 487FAAA861A369DF0B8F8FB7 /* NWTransportTests.swift */; };
@@ -102,6 +103,7 @@
 		5FF707971ABA6ED9037EDEA6 /* CryptoTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2A927F43FE133185BD3181B2 /* CryptoTests.swift */; };
 		6379EE3A751C437549096517 /* Platform.swift in Sources */ = {isa = PBXBuildFile; fileRef = F9192D828F94C192C2E8C0B9 /* Platform.swift */; };
 		63A98A6CA9AE13CC5311DB00 /* JB2Image.cpp in Sources */ = {isa = PBXBuildFile; fileRef = CBAB2918007FEE1FDAE4AF26 /* JB2Image.cpp */; };
+		63AC78CA8D1C5686F6095E10 /* ReadingRoom.swift in Sources */ = {isa = PBXBuildFile; fileRef = B76A652A04BB74910398107F /* ReadingRoom.swift */; };
 		6454BD7FBBD2A00D84383D1C /* ComicReader.swift in Sources */ = {isa = PBXBuildFile; fileRef = 78BCDE114101E58A62EE3093 /* ComicReader.swift */; };
 		65017DFDB2005AD6FC9AD428 /* MOBI.swift in Sources */ = {isa = PBXBuildFile; fileRef = E86DE0647545FA7F9BE87111 /* MOBI.swift */; };
 		65A4D61A84053D74B1ADBBD8 /* ServerClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = B685B9EDF373636CF585DF3A /* ServerClient.swift */; };
@@ -394,6 +396,7 @@
 		B53826655669CC698C255F97 /* DjVuDocument.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = DjVuDocument.cpp; sourceTree = "<group>"; };
 		B5849C1019F50E3FBA2D2B85 /* DeviceIdentity.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DeviceIdentity.swift; sourceTree = "<group>"; };
 		B685B9EDF373636CF585DF3A /* ServerClient.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ServerClient.swift; sourceTree = "<group>"; };
+		B76A652A04BB74910398107F /* ReadingRoom.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReadingRoom.swift; sourceTree = "<group>"; };
 		B8B4FD76D385926BF18EE13F /* DjVuNavDir.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = DjVuNavDir.cpp; sourceTree = "<group>"; };
 		BA3AA805F8B748CEF8C58BFD /* GMapAreas.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = GMapAreas.cpp; sourceTree = "<group>"; };
 		BAE2533689A620BEFAE3CAC4 /* LinkedDeviceStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LinkedDeviceStore.swift; sourceTree = "<group>"; };
@@ -729,6 +732,7 @@
 			isa = PBXGroup;
 			children = (
 				F9192D828F94C192C2E8C0B9 /* Platform.swift */,
+				B76A652A04BB74910398107F /* ReadingRoom.swift */,
 			);
 			path = Support;
 			sourceTree = "<group>";
@@ -998,6 +1002,7 @@
 				7CA414049967EC2FD48B8EAD /* ReaderSettings.swift in Sources */,
 				383243FB2F83CEA7728C9F1D /* ReaderSheets.swift in Sources */,
 				EA68CBDBF4089A4257FEB0E8 /* ReaderView.swift in Sources */,
+				1A7BD51CB521AB0173030231 /* ReadingRoom.swift in Sources */,
 				AF35E651270F32D93FB38655 /* RootView.swift in Sources */,
 				9971D0FD34DE3051772A164D /* SettingsView.swift in Sources */,
 				45F8E67C30AEEC91DFAA6B75 /* Speech.swift in Sources */,
@@ -1136,6 +1141,7 @@
 				DD9C4AD90B6BDA605C692E2F /* ReaderSettings.swift in Sources */,
 				2FCD8F34546FCCDF1F41C0DD /* ReaderSheets.swift in Sources */,
 				0D593DFB8C0C4087D11E79AE /* ReaderView.swift in Sources */,
+				63AC78CA8D1C5686F6095E10 /* ReadingRoom.swift in Sources */,
 				DE5C46DA047D7F25312344A0 /* RootView.swift in Sources */,
 				49691C3A9C28FF712328C30B /* SettingsView.swift in Sources */,
 				FCE36EE19DA3CF1550EE6308 /* Speech.swift in Sources */,

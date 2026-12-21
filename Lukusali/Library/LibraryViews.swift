@@ -112,6 +112,7 @@ struct LibraryView: View {
             }
         }
         .navigationTitle(title)
+        .readingRoomBackground()
         .searchable(text: $search, prompt: "Title, author or tag")
         .refreshable { await library.scanAll() }
         .toolbar { toolbar }

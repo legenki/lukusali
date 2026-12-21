@@ -49,6 +49,7 @@ struct DevicesView: View {
             }
         }
         .navigationTitle("Devices")
+        .readingRoomBackground()
         .toolbar {
             ToolbarItem {
                 Button { radar.startLinking() } label: { Label("Link Device", systemImage: "plus") }

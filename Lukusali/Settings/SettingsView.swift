@@ -59,11 +59,11 @@ struct SettingsView: View {
                 NavigationLink("Voice") { VoicePicker(selection: $store.reader.ttsVoiceID, language: nil) }
             }
             Section("Library") {
-                NavigationLink { FoldersView() } label: { Label("Folders", systemImage: "folder") }
-                Button { Task { await library.scanAll() } } label: { Label("Rescan Library", systemImage: "arrow.clockwise") }
+                NavigationLink { FoldersView() } label: { Label { Text("Folders") } icon: { IconTile("folder", selected: false, size: 24) } }
+                Button { Task { await library.scanAll() } } label: { Label { Text("Rescan Library") } icon: { IconTile("arrow.clockwise", selected: false, size: 24) } }
                     .disabled(library.isScanning)
                 Button { library.clearCaches(); message = String(localized: "Cache cleared.") } label: {
-                    Label("Clear Rendering Cache", systemImage: "trash")
+                    Label { Text("Clear Rendering Cache") } icon: { IconTile("trash", selected: false, size: 24) }
                 }
                 LabeledContent("Books", value: "\(books.count)")
             }
@@ -86,8 +86,8 @@ struct SettingsView: View {
                 Text("\(link.name) will no longer be able to see this library, and you will need to link again to see its books.")
             }
             Section("Backup") {
-                Button { makeBackup() } label: { Label("Export Settings…", systemImage: "square.and.arrow.up") }
-                Button { importing = true } label: { Label("Import Settings…", systemImage: "square.and.arrow.down") }
+                Button { makeBackup() } label: { Label { Text("Export Settings…") } icon: { IconTile("square.and.arrow.up", selected: false, size: 24) } }
+                Button { importing = true } label: { Label { Text("Import Settings…") } icon: { IconTile("square.and.arrow.down", selected: false, size: 24) } }
                 Button("Reset Reading Settings", role: .destructive) { confirmReset = true }
             }
             Section("About") {
@@ -98,6 +98,7 @@ struct SettingsView: View {
         }
         .formStyle(.grouped)
         .navigationTitle("Settings")
+        .readingRoomBackground()
         .fileExporter(isPresented: $exporting, document: backup, contentType: .json, defaultFilename: "Lukusali Settings") { result in
             if case .failure(let e) = result { message = e.localizedDescription }
         }
