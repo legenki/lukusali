@@ -68,6 +68,8 @@ targets:
     platform: macOS
     sources:
       - path: Tests/RadarKitTests
+      # Pure library logic, tested here because the hosted app tests touch the real library.
+      - path: Lukusali/Library/LibraryShelf.swift
     dependencies:
       - target: RadarKit_macOS
     settings:
