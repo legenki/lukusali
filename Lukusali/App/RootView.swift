@@ -32,9 +32,7 @@ struct RootView: View {
         if isCompact && (selection == .folders || selection == .settings) { selection = .library }
     }
 
-    var body: some View {
-        // Read here so that presenting a book re-evaluates the scene.
-        let _ = router.presented
+    private var tabs: some View {
         TabView(selection: $selection) {
             Tab("Library", systemImage: "books.vertical", value: AppTab.library) {
                 NavigationStack { LibraryView() }
@@ -75,9 +73,41 @@ struct RootView: View {
         }
         .tabViewStyle(.sidebarAdaptable)
         .tabViewCustomization($customization)
-        .tint(ReadingRoom.accent)
         .onAppear(perform: showVisibleTab)
         .onChange(of: isCompact) { showVisibleTab() }
+    }
+
+    #if os(macOS)
+    private var split: some View {
+        NavigationSplitView {
+            MacSidebar(selection: $selection, footer: nil)
+        } detail: {
+            NavigationStack {
+                switch selection {
+                case .library, .settings: LibraryView()
+                case .notes: AnnotationsView()
+                case .devices: DevicesView()
+                case .folders: FoldersView()
+                case .search: GlobalSearchView()
+                }
+            }
+            // A new stack per destination, so navigation inside one tab does not leak into another.
+            .id(selection)
+        }
+    }
+    #endif
+
+    var body: some View {
+        // Read here so that presenting a book re-evaluates the scene.
+        let _ = router.presented
+        Group {
+            #if os(macOS)
+            split
+            #else
+            tabs
+            #endif
+        }
+        .tint(ReadingRoom.accent)
         .task {
             PeerService.shared.startIfLinked()
             // Only people who use the radar need content hashes; linking a device starts a pass too.
