@@ -100,7 +100,8 @@ struct ReaderView: View {
         .statusBarHidden(!chrome)
         .persistentSystemOverlays(chrome ? .automatic : .hidden)
         #endif
-        .preferredColorScheme(s.isDark ? .dark : nil)
+        // A light page needs dark controls, even when the system is in Dark Mode.
+        .preferredColorScheme(s.isDark ? .dark : .light)
         .sheet(item: $sheet) { which in sheetView(which).macSheetSize() }
         .sheet(item: $dictionaryTerm) { term in DictionarySheet(term: term.text, language: session.book.language).macSheetSize() }
         .sheet(isPresented: footnoteBinding) {

@@ -13,7 +13,7 @@ function post(m){ try { window.webkit.messageHandlers.lk.postMessage(m); } catch
 const BLOCK = /^(P|DIV|LI|H[1-6]|BLOCKQUOTE|SECTION|ARTICLE|TD|TH|DT|DD|PRE|FIGCAPTION|ASIDE|HEADER|FOOTER|TR|BODY|TABLE|UL|OL)$/;
 function blockOf(n){ let e=n.parentElement; while(e && !BLOCK.test(e.tagName)) e=e.parentElement; return e; }
 const lk = window.lk = {
-  mode:'scroll', page:0, idx:null, acc:0, as:0, ar:0, rtl:false,
+  mode:'scroll', page:0, place:0, idx:null, acc:0, as:0, ar:0, rtl:false,
   W(){ return window.innerWidth; },
   H(){ return window.innerHeight; },
   se(){ return document.scrollingElement || document.documentElement; },
@@ -59,7 +59,7 @@ const lk = window.lk = {
     for(const id of ids){ const el=document.getElementById(id); if(el && this.precedes(el, node)) best=id; }
     return best;
   },
-  report(){ post({type:'pos', page:this.page, pages:this.pages(), fraction:this.fraction(), heading:this.heading()}); },
+  report(){ this.place=this.fraction(); post({type:'pos', page:this.page, pages:this.pages(), fraction:this.place, heading:this.heading()}); },
   setPage(p){
     const n=this.pages(); this.page=Math.max(0, Math.min(n-1, p));
     this.se().scrollLeft=this.page*this.W(); this.report();
@@ -263,7 +263,8 @@ document.addEventListener('keydown', e=>{
 let st=null;
 window.addEventListener('scroll', ()=>{ if(lk.mode==='scroll'){ clearTimeout(st); st=setTimeout(()=>lk.report(), 150); } }, {passive:true});
 let rt=null;
-window.addEventListener('resize', ()=>{ const f=lk.fraction(); clearTimeout(rt); rt=setTimeout(()=>{ lk.idx=null; lk.goFraction(f); }, 120); });
+// By now the page count is already the new one, so go by the place reported before the resize.
+window.addEventListener('resize', ()=>{ const f=lk.place; clearTimeout(rt); rt=setTimeout(()=>{ lk.idx=null; lk.goFraction(f); }, 120); });
 })();
 """#
 }
