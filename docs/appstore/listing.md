@@ -127,7 +127,7 @@ Lukusali — открытое приложение под лицензией GNU
 
 ## Notes for App Review
 
-Use the text between the lines in [review-reply.md](review-reply.md), and attach the sample EPUB (Pride and Prejudice from Project Gutenberg).
+Use the text between the lines in [review-reply.md](review-reply.md), and attach the sample EPUB (Pride and Prejudice from Project Gutenberg). For macOS use [review-notes-mac.md](review-notes-mac.md).
 
 ## Screenshots
 
