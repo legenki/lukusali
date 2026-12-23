@@ -111,4 +111,6 @@ The books shown in the screenshots and videos are public-domain classics.
 
 ## License
 
-Lukusali bundles [DjVuLibre](https://djvu.sourceforge.net), which is licensed under the GNU GPL v2 or later. Builds that include it must be distributed under the GPL.
+Lukusali is free software under the GNU General Public License, version 2 or (at your option) any later version. See [LICENSE](LICENSE).
+
+It bundles [DjVuLibre](https://djvu.sourceforge.net), which is licensed under the GNU GPL v2 or later. Builds that include it must be distributed under the GPL.

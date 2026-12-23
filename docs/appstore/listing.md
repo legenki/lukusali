@@ -55,13 +55,15 @@ COMFORTABLE READING
 • Full-text search with results in context
 • Contents, bookmarks, highlights in several colors, underlines and notes
 • Dictionary and Wikipedia for selected words
+• Pinch to zoom, and page cleanup for yellowed scans in DjVu, PDF and comics
 • Auto-scroll and speed reading
 • Read aloud with your choice of voice, a sleep timer, and export of a chapter to audio
 
 YOUR LIBRARY
 • Shelves for Continue Reading, Favorites, Not Started and Finished
 • Sort, filter by state, format or tag, and switch between grid and list
-• Add folders, and see the libraries of your own nearby devices
+• Today card: minutes and pages read this week, and the time left in a book
+• Link your own devices with a code, see the latest books on each, and copy books between them over the local network
 
 PRIVATE BY DESIGN
 No accounts, no ads, no tracking. Your books and notes stay on your device.
@@ -106,13 +108,15 @@ Lukusali — спокойная и быстрая читалка для ваши
 • Полнотекстовый поиск с контекстом
 • Оглавление, закладки, выделения разными цветами, подчёркивания и заметки
 • Словарь и Википедия для выделенных слов
+• Масштаб щипком и очистка пожелтевших страниц в DjVu, PDF и комиксах
 • Автопрокрутка и скорочтение
 • Чтение вслух с выбором голоса, таймером сна и экспортом главы в аудио
 
 ВАША БИБЛИОТЕКА
 • Полки «Читаю сейчас», «Избранное», «Не начато» и «Прочитано»
 • Сортировка, фильтр по состоянию, формату и тегу, сетка или список
-• Добавление папок и библиотеки ваших устройств рядом
+• Карточка «Сегодня»: минуты и страницы за неделю и сколько осталось до конца книги
+• Связь своих устройств по коду: последние книги на каждом и копирование по локальной сети
 
 КОНФИДЕНЦИАЛЬНОСТЬ
 Без аккаунтов, рекламы и слежки. Книги и заметки остаются на вашем устройстве.
@@ -123,7 +127,7 @@ Lukusali — открытое приложение под лицензией GNU
 
 ## Notes for App Review
 
-Lukusali is an ebook reader. It ships with no books. A public-domain EPUB (Pride and Prejudice from Project Gutenberg) is attached to these notes: save it to Files, then in Lukusali tap + → Import Files… and choose it. Background audio is used for the Read Aloud feature, which keeps reading the book with the screen locked.
+Use the text between the lines in [review-reply.md](review-reply.md), and attach the sample EPUB (Pride and Prejudice from Project Gutenberg).
 
 ## Screenshots
 

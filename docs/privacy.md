@@ -16,7 +16,7 @@ Lukusali connects to the internet only when you ask it to:
 
 **Devices nearby.** If you link your own devices in Devices, Lukusali finds them on your local network over Wi-Fi and peer-to-peer Wi-Fi, and copies books between them directly. Nothing goes through the internet or any server. Your device's name is shown to devices nearby only while you are linking. While you have linked devices, Lukusali announces a random device identifier, which stays the same for this installation, on the local network so that your devices can recognise each other. It does not contain your name. Only devices you linked with a six-digit code can see your books, and book lists and files are encrypted. The link keys stay in each device's Keychain.
 
-Dictionary lookup and read-aloud use the system's built-in dictionary and voices on your device.
+Dictionary lookup and read-aloud use the system's built-in dictionary and voices on your device. Translation uses Apple's system translation; Apple's privacy policy applies to it.
 
 ## Children
 
