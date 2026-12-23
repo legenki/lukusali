@@ -134,11 +134,14 @@ struct RootView: View {
         }
         #else
         .onChange(of: router.presented) { _, request in
-            guard let request else { return }
-            openWindow(id: "reader", value: request)
+            // Every library window sees the change; the first one takes the request, so the book opens once.
+            guard let request, router.presented == request else { return }
             router.presented = nil
+            openWindow(id: "reader", value: request)
         }
         .frame(minWidth: 720, minHeight: 480)
+        // A file opened from Finder goes to a library window that is already open, not to a new one.
+        .handlesExternalEvents(preferring: ["*"], allowing: ["*"])
         #endif
         .modifier(TagPromptModifier())
         .modifier(LibraryImporters())
