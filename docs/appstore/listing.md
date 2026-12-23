@@ -131,11 +131,11 @@ Use the text between the lines in [review-reply.md](review-reply.md), and attach
 
 ## Screenshots
 
-- iPhone 6.9" (1320 × 2868): `docs/appstore/iphone/`
-- iPad 13" (2752 × 2064): `docs/appstore/ipad/`
-- Mac, 1440 × 900: `docs/appstore/mac/` (library, reading, appearance, night theme)
+- iPhone 6.9" (1320 × 2868): `docs/appstore/iphone/` (library, highlights, appearance, search, speed reading, read aloud)
+- iPad 13" (2752 × 2064): `docs/appstore/ipad/` (library, reading, appearance, search, dark library)
+- Mac (1280 × 800): `docs/appstore/mac/` (library; reading, appearance and search still to be taken)
 
-The catalog screenshots (`iphone/6-catalogs.jpg`, `ipad/4-catalogs.jpg`, `mac/5-catalogs.jpg`) show a removed feature and must be replaced with library-shelf screenshots before the next submission.
+Taken from build 2 with public-domain books only.
 
 ## Release steps
 
