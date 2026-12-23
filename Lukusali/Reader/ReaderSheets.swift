@@ -457,22 +457,35 @@ struct SearchSheet: View {
             }
             .searchable(text: $model.query, prompt: "Search in book")
             .onSubmit(of: .search) { run() }
+            #if os(macOS)
+            // Return does not reach onSubmit from a sheet on the Mac, so search while typing.
+            .onChange(of: model.query) { _, q in
+                if q.trimmingCharacters(in: .whitespaces).count >= 2 { run(after: .milliseconds(300)) }
+            }
+            #endif
             .navigationTitle("Search")
             .inlineNavigationTitle()
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("Clear") { engine.clearSearch(); model.results = []; model.searchedQuery = ""; model.query = "" }
                 }
-                ToolbarItem(placement: .confirmationAction) { Button("Done", action: onDone) }
+                ToolbarItem(placement: .confirmationAction) {
+                    // On the Mac this would be the default button, and Return would close the sheet instead of searching.
+                    Button("Done", action: onDone).keyboardShortcut(nil)
+                }
             }
         }
     }
 
-    private func run() {
+    private func run(after delay: Duration = .zero) {
         let q = model.query
         task?.cancel()
-        model.isSearching = true
         task = Task {
+            if delay > .zero {
+                try? await Task.sleep(for: delay)
+                guard !Task.isCancelled else { return }
+            }
+            model.isSearching = true
             let r = await engine.search(q)
             guard !Task.isCancelled else { return }
             model.results = r

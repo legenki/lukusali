@@ -60,6 +60,7 @@ struct ReaderView: View {
     @Environment(\.modelContext) private var context
     @Environment(\.openURL) private var openURL
     @Environment(\.scenePhase) private var scenePhase
+    @FocusState private var keysActive: Bool
     @State private var settings = SettingsStore.shared
     @State private var speech = SpeechController.shared
     @State private var search = ReaderSearchModel()
@@ -137,13 +138,28 @@ struct ReaderView: View {
             }
         }
         .focusable()
+        .focused($keysActive)
         .focusEffectDisabled()
-        .onKeyPress(.rightArrow) { tracker?.input(); if isPDF || isComic { engine.nextPage(); return .handled }; return .ignored }
-        .onKeyPress(.leftArrow) { tracker?.input(); if isPDF || isComic { engine.previousPage(); return .handled }; return .ignored }
+        // Keys should turn pages at once, before the first click in the page.
+        .task { keysActive = true }
+        // The web page handles these keys itself once it is clicked. Until then they arrive here.
+        .onKeyPress(.rightArrow) { turnPage(forward: true, arrow: true) }
+        .onKeyPress(.leftArrow) { turnPage(forward: false, arrow: true) }
+        .onKeyPress(.pageDown) { turnPage(forward: true) }
+        .onKeyPress(.pageUp) { turnPage(forward: false) }
+        .onKeyPress(keys: [.space], phases: [.down, .repeat]) { turnPage(forward: !$0.modifiers.contains(.shift)) }
         .onKeyPress(.escape) {
             if engine.selection != nil { engine.selection = nil; return .handled }
             return .ignored
         }
+    }
+
+    /// Arrows turn pages only where there are pages, as they do inside the web page.
+    private func turnPage(forward: Bool, arrow: Bool = false) -> KeyPress.Result {
+        tracker?.input()
+        if arrow, !isPDF, !isComic, s.layout != .paged { return .ignored }
+        if forward { engine.nextPage() } else { engine.previousPage() }
+        return .handled
     }
 
     // MARK: Content
