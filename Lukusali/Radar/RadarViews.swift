@@ -125,7 +125,7 @@ struct DeviceCard: View {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(link.name).font(.headline).foregroundStyle(isNearby ? .primary : .secondary)
                     if let preview {
-                        Text("\(preview.totalBooks) books").font(.caption).foregroundStyle(.secondary)
+                        Text(Formatters.count(preview.totalBooks, "book")).font(.caption).foregroundStyle(.secondary)
                     }
                 }
                 Spacer()
@@ -195,7 +195,7 @@ struct DeviceCard: View {
         if let first = preview?.entries.first, first.isInProgress {
             return Text("Reading “\(first.title)” · \(Formatters.percent(first.progress))").foregroundStyle(ReadingRoom.accent)
         }
-        return Text("\(preview?.totalBooks ?? 0) books").foregroundStyle(.secondary)
+        return Text(Formatters.count(preview?.totalBooks ?? 0, "book")).foregroundStyle(.secondary)
     }
 }
 

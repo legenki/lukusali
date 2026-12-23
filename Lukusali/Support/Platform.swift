@@ -79,6 +79,11 @@ nonisolated enum Formatters {
     static func percent(_ value: Double) -> String {
         "\(Int((value * 100).rounded()))%"
     }
+
+    /// "1 book", "2 books".
+    static func count(_ n: Int, _ noun: String) -> String {
+        "\(n) \(noun)\(n == 1 ? "" : "s")"
+    }
 }
 
 enum PlatformActions {

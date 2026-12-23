@@ -42,7 +42,7 @@ struct AnnotationsView: View {
                 } else {
                     ScrollView {
                         LazyVStack(alignment: .leading, spacing: 24) {
-                            Text("\(groupedHighlights.reduce(0) { $0 + $1.1.count }) highlights in \(groupedHighlights.count) books")
+                            Text("\(Formatters.count(groupedHighlights.reduce(0) { $0 + $1.1.count }, "highlight")) in \(Formatters.count(groupedHighlights.count, "book"))")
                                 .font(.title2.bold())
                             ForEach(groupedHighlights, id: \.0.uid) { book, items in
                                 if sizeClass == .compact {
