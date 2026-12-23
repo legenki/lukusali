@@ -2,7 +2,7 @@
 
 Draft for iOS 1.0, build 2. Not sent. It describes the app without online catalogs, so it does not match build 1.
 Paste the text between the lines into the reply and into App Review Information → Notes (limit 4000 characters).
-Before sending: attach the screen recording and the sample EPUB.
+Before sending: attach the screen recording. The sample EPUB is attached as a ZIP, because App Store Connect returned an error for the .epub file.
 
 ---
 
@@ -16,8 +16,8 @@ Lukusali is an ebook reader for people who already have their own book files. Su
 
 3. HOW TO USE IT
 No login is needed. The app ships with no books, so a public-domain sample is attached: "Pride and Prejudice" (EPUB, Project Gutenberg).
-- Save the sample to the Files app.
-- In Lukusali, open Library, tap +, choose Import Files… and pick the sample.
+- Save the attached ZIP to the Files app and tap it to extract the EPUB.
+- In Lukusali, open Library, tap +, choose Import Files… and pick the EPUB.
 - Tap the book to read. Tap the middle of the page to show the controls: contents, search, appearance and Read Aloud.
 - Select text to highlight it or add a note. Highlights and bookmarks are listed in the Notes tab.
 - Devices tab (optional): copies books between the user's own devices on the local network. It needs two devices with Lukusali, linked with a six-digit code. This is why the app asks for local network access.
