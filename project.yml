@@ -94,6 +94,8 @@ targets:
     info:
       path: Support/Info-iOS.plist
       properties:
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         CFBundleDisplayName: Lukusali
         LSApplicationCategoryType: public.app-category.books
         ITSAppUsesNonExemptEncryption: false
@@ -183,6 +185,8 @@ targets:
     info:
       path: Support/Info-macOS.plist
       properties:
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         CFBundleDisplayName: Lukusali
         LSApplicationCategoryType: public.app-category.books
         ITSAppUsesNonExemptEncryption: false
