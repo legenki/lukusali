@@ -133,7 +133,7 @@ Use the text between the lines in [review-reply.md](review-reply.md), and attach
 
 - iPhone 6.9" (1320 × 2868): `docs/appstore/iphone/` (library, highlights, appearance, search, speed reading, read aloud)
 - iPad 13" (2752 × 2064): `docs/appstore/ipad/` (library, reading, appearance, search, dark library)
-- Mac (1280 × 800): `docs/appstore/mac/` (library; reading, appearance and search still to be taken)
+- Mac (1280 × 800): `docs/appstore/mac/` (library, reading, appearance, search)
 
 Taken from build 2 with public-domain books only.
 
