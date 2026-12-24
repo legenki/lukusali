@@ -6,10 +6,14 @@ import UIKit
 #endif
 
 /// Counts reading time and pages for the open book while it is on screen.
+/// Only one book counts at a time: with several windows open, the one used last.
 /// Time stops counting after five idle minutes. It is saved every minute while counting,
 /// when counting pauses, when the reader closes and when the app quits.
 @MainActor
 final class ReadingTracker {
+    /// The tracker with an open span; its time is saved before another one starts.
+    private static weak var counting: ReadingTracker?
+
     private let book: Book
     private let isScrollMode: Bool
     /// The largest forward step that counts as a page; larger for paged books of few pages.
@@ -60,6 +64,8 @@ final class ReadingTracker {
         guard isActive else { return }
         lastInput = .now
         if spanStart == nil {
+            if let other = Self.counting, other !== self { other.flush() }
+            Self.counting = self
             spanStart = .now
             startCheckpoints()
         }

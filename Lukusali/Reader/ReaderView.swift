@@ -81,6 +81,9 @@ struct ReaderView: View {
     @Environment(\.modelContext) private var context
     @Environment(\.openURL) private var openURL
     @Environment(\.scenePhase) private var scenePhase
+    #if os(macOS)
+    @Environment(\.appearsActive) private var appearsActive
+    #endif
     @FocusState private var keysActive: Bool
     @State private var settings = SettingsStore.shared
     @State private var speech = SpeechController.shared
@@ -148,6 +151,10 @@ struct ReaderView: View {
         .onChange(of: scenePhase) { _, phase in
             if phase == .active { tracker?.resume() } else { tracker?.pause() }
         }
+        #if os(macOS)
+        // Switching to this window moves the reading time to its book.
+        .onChange(of: appearsActive) { _, active in if active { tracker?.input() } }
+        #endif
         .onChange(of: settings.reader) { _, new in engine.applySettings(new) }
         .onChange(of: pageCleanup) { _, new in
             // A dragged Strength slider changes many times a second; redraw once it settles.
