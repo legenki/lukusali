@@ -135,7 +135,10 @@ final class LibraryStore {
     /// Handles files opened from Finder / Files / share sheet.
     func importAndOpen(_ url: URL) async {
         guard url.isFileURL else { return }
-        let books = await importFiles([url])
+        var books: [Book] = []
+        // Opening a file that is already in the library opens that book instead of adding a copy.
+        if let existing = await existingBook(withContentsOf: url) { books = [existing] }
+        else { books = await importFiles([url]) }
         // Files app moves "Open in" copies into Documents/Inbox; clean it up.
         if url.path.contains("/Inbox/") { try? FileManager.default.removeItem(at: url) }
         if let b = books.first { ReaderRouter.shared.open(b) }
@@ -163,6 +166,26 @@ final class LibraryStore {
     private func existingBook(folderID: UUID?, relativePath: String) -> Book? {
         let d = FetchDescriptor<Book>(predicate: #Predicate { $0.relativePath == relativePath })
         return (try? context.fetch(d))?.first { $0.folderID == folderID }
+    }
+
+    /// The library's book with the same contents as `url`, if its file is still there; of several, the last opened.
+    private func existingBook(withContentsOf url: URL) async -> Book? {
+        let scoped = url.startAccessingSecurityScopedResource()
+        defer { if scoped { url.stopAccessingSecurityScopedResource() } }
+        guard let size = (try? url.resourceValues(forKeys: [.fileSizeKey]).fileSize).map(Int64.init) else { return nil }
+        let candidates = ((try? context.fetch(FetchDescriptor<Book>(predicate: #Predicate { $0.fileSize == size }, sortBy: [SortDescriptor(\.lastOpenedAt, order: .reverse)]))) ?? [])
+            .filter { self.url(for: $0).map { FileManager.default.fileExists(atPath: $0.path) } ?? false }
+        guard !candidates.isEmpty,
+              let hash = await Task.detached(priority: .userInitiated, operation: { try? FileHasher.sha256(of: url) }).value
+        else { return nil }
+        for book in candidates {
+            // Books added before hashes were kept may lack one.
+            if book.contentHash == nil, let file = self.url(for: book) {
+                book.contentHash = await Task.detached(priority: .userInitiated) { try? FileHasher.sha256(of: file) }.value
+            }
+            if book.contentHash == hash { return book }
+        }
+        return nil
     }
 
     private func addBook(at url: URL, folderID: UUID?, relativePath: String) async -> Book? {
@@ -384,3 +407,46 @@ final class ReaderRouter {
         presented = ReaderRequest(bookID: book.uid, locator: locator)
     }
 }
+
+#if os(macOS)
+/// Keeps every book in one reader window on the Mac.
+@MainActor
+final class ReaderWindows {
+    static let shared = ReaderWindows()
+
+    /// One reader window. `jump` is a place in the book asked for while the window was already open.
+    @Observable
+    final class Window {
+        fileprivate(set) var jump: ReaderRequest?
+    }
+
+    private struct Entry {
+        let request: ReaderRequest
+        weak var window: Window?
+    }
+
+    private var entries: [UUID: Entry] = [:]
+
+    /// The request to pass to `openWindow`. For a book that is already open it is the request of its
+    /// window, so SwiftUI brings that window forward instead of opening another one.
+    func resolve(_ request: ReaderRequest) -> ReaderRequest {
+        guard let entry = entries[request.bookID], let window = entry.window else { return request }
+        if request.locator != nil { window.jump = request }
+        return entry.request
+    }
+
+    /// Makes `window` the book's only window. Returns false when the book is open in another one,
+    /// which happens when macOS restores several windows of the same book.
+    func claim(_ request: ReaderRequest, for window: Window) -> Bool {
+        if let entry = entries[request.bookID], let owner = entry.window, owner !== window, entry.request.id != request.id {
+            return false
+        }
+        entries[request.bookID] = Entry(request: request, window: window)
+        return true
+    }
+
+    func release(_ request: ReaderRequest, by window: Window) {
+        if entries[request.bookID]?.window === window { entries[request.bookID] = nil }
+    }
+}
+#endif

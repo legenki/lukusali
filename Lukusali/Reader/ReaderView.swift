@@ -10,11 +10,21 @@ struct ReaderContainerView: View {
     @Environment(\.dismiss) private var dismiss
     @State private var session: ReaderSession?
     @State private var error: String?
+    #if os(macOS)
+    @State private var window = ReaderWindows.Window()
+    #endif
+
+    private var startLocator: Locator? {
+        #if os(macOS)
+        if let jump = window.jump?.locator { return jump }
+        #endif
+        return request.locator
+    }
 
     var body: some View {
         ZStack {
             if let session {
-                ReaderView(session: session, startLocator: request.locator ?? session.book.locator) { close() }
+                ReaderView(session: session, startLocator: startLocator ?? session.book.locator) { close() }
             } else if let error {
                 VStack(spacing: 16) {
                     ContentUnavailableView("Can't Open Book", systemImage: "exclamationmark.triangle", description: Text(error))
@@ -24,7 +34,18 @@ struct ReaderContainerView: View {
                 ProgressView("Opening…")
             }
         }
-        .task(id: request.id) { await open() }
+        .task(id: request.id) {
+            #if os(macOS)
+            guard ReaderWindows.shared.claim(request, for: window) else { return dismiss() }
+            #endif
+            await open()
+        }
+        #if os(macOS)
+        .onChange(of: window.jump) { _, jump in
+            if let locator = jump?.locator { session?.engine.go(to: locator) }
+        }
+        .onDisappear { ReaderWindows.shared.release(request, by: window) }
+        #endif
     }
 
     private func open() async {

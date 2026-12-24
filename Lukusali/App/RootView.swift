@@ -137,7 +137,7 @@ struct RootView: View {
             // Every library window sees the change; the first one takes the request, so the book opens once.
             guard let request, router.presented == request else { return }
             router.presented = nil
-            openWindow(id: "reader", value: request)
+            openWindow(id: "reader", value: ReaderWindows.shared.resolve(request))
         }
         .frame(minWidth: 720, minHeight: 480)
         // A file opened from Finder goes to a library window that is already open, not to a new one.
